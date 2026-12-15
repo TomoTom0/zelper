@@ -6,6 +6,12 @@ fn exit_of(class: ErrorClass) -> i32 {
     ZelperError::new(class, "m").exit_code()
 }
 
+fn class_str_of(class: ErrorClass) -> String {
+    let out = json::err(&ZelperError::new(class, "m"));
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    v["error"]["class"].as_str().unwrap().to_string()
+}
+
 // [covers:json-contract.class-exit-mapping-full-table]
 #[test]
 fn class_exit_mapping_full_table() {
@@ -20,6 +26,27 @@ fn class_exit_mapping_full_table() {
     assert_eq!(exit_of(ErrorClass::LayoutNotFound), 7);
     assert_eq!(exit_of(ErrorClass::LayoutInvalid), 7);
     assert_eq!(exit_of(ErrorClass::VerificationFailed), 7);
+    // error.class文字列（json::err出力）も全行pinする。exit codeを共有するclass間の取り違え検出のため
+    assert_eq!(class_str_of(ErrorClass::Usage), "Usage");
+    assert_eq!(class_str_of(ErrorClass::NoTarget), "NoTarget");
+    assert_eq!(class_str_of(ErrorClass::AmbiguousTarget), "AmbiguousTarget");
+    assert_eq!(
+        class_str_of(ErrorClass::ZellijUnavailable),
+        "ZellijUnavailable"
+    );
+    assert_eq!(
+        class_str_of(ErrorClass::UnsupportedVersion),
+        "UnsupportedVersion"
+    );
+    assert_eq!(class_str_of(ErrorClass::OperationFailed), "OperationFailed");
+    assert_eq!(class_str_of(ErrorClass::PartialFailure), "PartialFailure");
+    assert_eq!(class_str_of(ErrorClass::Preflight), "Preflight");
+    assert_eq!(class_str_of(ErrorClass::LayoutNotFound), "LayoutNotFound");
+    assert_eq!(class_str_of(ErrorClass::LayoutInvalid), "LayoutInvalid");
+    assert_eq!(
+        class_str_of(ErrorClass::VerificationFailed),
+        "VerificationFailed"
+    );
 }
 
 // [covers:json-contract.error-envelope-shape]

@@ -12,16 +12,16 @@ note = "src/error.rs（ErrorClass・exit code対応）も検証対象。TASK-75�
 
 [[condition]]
 id = "json-contract.class-exit-mapping-full-table"
-source_lines = "tests/unit/error_map.rs:9"
+source_lines = "tests/unit/error_map.rs:15"
 target_function = "ZelperError::exit_code"
 source = "docs/testing/test-plan.md §2.10（各error class: exit code対応（DD-4.3表の全行）・error.class値） + docs/design/detailed-design.md DD-4.3（error.classとexit statusの対応表）"
 description = "error.classとexit codeの対応表の全行（11 class）。scripting利用者向けの失敗時契約であり、class追加時に対応表から漏れるのを全行assertで防ぐ"
 given = "ErrorClass 11種（Usage/NoTarget/AmbiguousTarget/ZellijUnavailable/UnsupportedVersion/OperationFailed/PartialFailure/Preflight/LayoutNotFound/LayoutInvalid/VerificationFailed）の各ZelperError"
-expect_return = "Usage=2・NoTarget=3・AmbiguousTarget=3・ZellijUnavailable=4・UnsupportedVersion=4・OperationFailed=5・PartialFailure=6・Preflight=7・LayoutNotFound=7・LayoutInvalid=7・VerificationFailed=7"
+expect_return = "Usage=2・NoTarget=3・AmbiguousTarget=3・ZellijUnavailable=4・UnsupportedVersion=4・OperationFailed=5・PartialFailure=6・Preflight=7・LayoutNotFound=7・LayoutInvalid=7・VerificationFailed=7。あわせてerror.class文字列がjson::err出力で全11種ともclass名そのもの（Usage・NoTarget・AmbiguousTarget・ZellijUnavailable・UnsupportedVersion・OperationFailed・PartialFailure・Preflight・LayoutNotFound・LayoutInvalid・VerificationFailed）になること"
 
 [[condition]]
 id = "json-contract.error-envelope-shape"
-source_lines = "tests/unit/error_map.rs:25"
+source_lines = "tests/unit/error_map.rs:52"
 target_function = "output::json::err"
 source = "docs/testing/test-plan.md §2.10 + docs/design/detailed-design.md DD-4.2（失敗時envelope: schema_version/ok:false/error.class・error.candidates）"
 description = "失敗時JSON envelopeの形状: schema_version=1・ok=false・error.classにclass名・AmbiguousTargetでは候補列出。stable fields（schema_version/ok/error.class）の保証"
@@ -30,7 +30,7 @@ expect_return_shape = "schema_version=1・ok=false・error.classがAmbiguousTarg
 
 [[condition]]
 id = "json-contract.ok-envelope-shape"
-source_lines = "tests/unit/error_map.rs:41"
+source_lines = "tests/unit/error_map.rs:68"
 target_function = "output::json::ok"
 source = "docs/testing/test-plan.md §2.10（各成功コマンド: schema_version:1・ok:true・stable fields存在） + docs/design/detailed-design.md DD-4.2（成功時envelope: schema_version/ok/data。MR-6でdata追記）"
 description = "成功時JSON envelopeの形状: schema_version=1・ok=true・コマンド固有objectがdataへ格納される。全verbの--json成功出力の共通契約"
@@ -39,7 +39,7 @@ expect_return_shape = "schema_version=1・ok=true・data.sessions[0]がa のJSON
 
 [[condition]]
 id = "json-contract.targeted-result-stable-fields"
-source_lines = "tests/unit/error_map.rs:51"
+source_lines = "tests/unit/error_map.rs:78"
 target_function = "output::json::TargetedResult"
 source = "docs/testing/test-plan.md §2.10 + docs/testing/test-plan.md §2.9（部分失敗のJSON: results[]のok/target構造） + docs/design/detailed-design.md DD-4.2（multi-target操作はresults[]にTargetedResult（target/ok/detail|error）を格納・stable fieldsはresults[].target/results[].ok）"
 description = "multi-target操作のresults[]要素のstable fields: targetとokは常に存在し、detailはNone時にfield自体を省略する。部分失敗を隠さない契約の直下の構造単位"
