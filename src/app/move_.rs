@@ -166,7 +166,7 @@ fn pane_after(
 }
 
 /// move対象paneの事前検査（DD-13: tiled terminal paneのみ。is_remap_source相当の
-/// 単一pane版）。floatingはM1実測の座標shift挙動をzeller側で到達不能にするため
+/// 単一pane版）。floatingはM1実測の座標shift挙動をzelper側で到達不能にするため
 /// native系・companion系の双方で遮断し、tiled化のhintを含める
 fn preflight_pane(p: &PaneState, path: &str) -> Result<(), ZelperError> {
     if !matches!(p.id, PaneKindId::Terminal(_)) {

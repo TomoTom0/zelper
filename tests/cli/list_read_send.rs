@@ -4814,7 +4814,7 @@ fn add_session_layout_flag_config_default_and_precedence() {
         calls(&log)
     );
     // 設定なし: 従来argv（zellij自身のdefault_layoutに委ねる）
-    let (mut cmd, log) = zelper("t1-none");
+    let (mut cmd, _) = zelper("t1-none");
     cmd.env("ZELPER_CONFIG", "/nonexistent-zelper.toml")
         .env("FAKE_SESSIONS_CREATE", "ok")
         .args(["add", "session", "w3"])

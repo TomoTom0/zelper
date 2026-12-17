@@ -443,7 +443,7 @@ impl ZellijBackend for ZellijCliBackend {
             layout.validate_exclusive()?;
             if let Some(name) = &layout.name {
                 // TASK-102: ZELLIJ_LAYOUT_DIR設定時（Okかつ空でない）は探索先を
-                // zeller一覧基準（layout_dir。DD-3.4）と統一するため --layout-dir
+                // zelper一覧基準（layout_dir。DD-3.4）と統一するため --layout-dir
                 // <env値> を -l の前に付与する。zellij 0.44.3の名前探索は
                 // --layout-dir で「切替」となる（HOME既定dirは探索されず・builtin
                 // 名は併存受理・path値への干渉なし。実測: tmp/tasks/tm-102/
@@ -511,7 +511,7 @@ impl ZellijBackend for ZellijCliBackend {
     fn move_pane(&self, pane: &PaneKindId, op: MovePaneOp) -> Result<(), ZelperError> {
         // argv（M1実測確定）: 方向移動は `move-pane <dir> -p <spec>`（direction
         // positionalが先・-pで非focus paneを指定。focusは元paneに追従するため
-        // zeller側のfocus制御は不要）・rotate forwardsはbare `move-pane -p <spec>`・
+        // zelper側のfocus制御は不要）・rotate forwardsはbare `move-pane -p <spec>`・
         // rotate backwardsは別action名 `move-pane-backwards -p <spec>`
         let p = pane.as_spec();
         let args: Vec<&str> = match op {
