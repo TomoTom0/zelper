@@ -144,9 +144,9 @@ fn attach_success_reports_after_client_end() {
 }
 
 /// detachのno-op成功契約: zellijのaction detachはclient不在でもrc=0 silent
-/// （M3 (b)実測）のため、zellerはclient数を検査せずrc=0（Ok）を無条件で成功
+/// （M3 (b)実測）のため、zelperはclient数を検査せずrc=0（Ok）を無条件で成功
 /// 扱いする。単一client切断（M3 (a): client exit 0・session RUNNING継続）と
-/// client不在はzellerから同一に見え、human 1行サマリ/JSON envelopeで報告する
+/// client不在はzelperから同一に見え、human 1行サマリ/JSON envelopeで報告する
 /// （human/JSONの実出力はL3 detach-argv条件が実binary stdoutで検証するため、
 /// ここではbackend呼出契約・呼出回数・報告文面を検証する）
 // [covers:attach-detach.detach-no-client-noop-success]
@@ -154,7 +154,7 @@ fn attach_success_reports_after_client_end() {
 fn detach_no_client_is_noop_success() {
     let b = FakeBackend::new(vec![pane(1, "a")], vec![]);
     // FakeBackendのdetach_sessionは常にOk（client不在とclient存在が区別されない
-    // ことをそのまま模擬——zeller側にclient数依存の分岐がないことの検証）
+    // ことをそのまま模擬——zelper側にclient数依存の分岐がないことの検証）
     run_detach(&b, "work", false).unwrap();
     run_detach(&b, "work", true).unwrap();
     // 呼出回数: human/JSONの2回実行に対しdetach呼出は厳密に2回
@@ -296,7 +296,7 @@ fn add_session_postcheck_list_failure_keeps_class_with_context() {
 /// で復元不能〔postcondition必敗・session残留〕。空文字・'/'含みはzellijが明示拒否
 /// 〔M96-B/C実測〕するがrename NEW_NAMEとの対称性・fail-fastでwrap側でも事前検査。
 /// 先頭`-`は`--`通過系列が`--`挿入なしのattach -b NAME組み立てへ到達するため入力段
-/// の確定拒否が唯一のzeller側完結手段）。直呼びのためclapを経由しない系列
+/// の確定拒否が唯一のzelper側完結手段）。直呼びのためclapを経由しない系列
 /// （先頭`-`の直値を含む）でbackend呼出ゼロを検証し、あわせて境界case（タブ・改行・
 /// NBSP（U+00A0）・全角空白（U+3000）等のUnicode空白——contains(char::is_whitespace)
 /// の契約保護。ASCII空白限定へ誤変更された際に赤になる——・複合違反の検査優先順位:

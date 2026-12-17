@@ -165,7 +165,7 @@ pub fn run_session_with(
     // 空文字・'/'含みはzellijが明示拒否する（M96-B/C実測）がrename NEW_NAMEとの
     // 対称性・fail-fastでwrap側でも事前検査。先頭'-'は`--`通過系列が`--`挿入なしの
     // attach -b NAME組み立てへ到達するため（有効option一致値の下流挙動は未測定・
-    // zellij側option集合はzeller管理外）入力段の確定拒否が唯一のzeller側完結手段。
+    // zellij側option集合はzelper管理外）入力段の確定拒否が唯一のzelper側完結手段。
     // 検査順は empty → '/' → whitespace → 先頭'-'（複合違反時の優先順位固定）。
     // それ以外の文字種は推測で事前拒否せず、すり抜けはpostconditionが最終防衛
     if name.is_empty() {

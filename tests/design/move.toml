@@ -16,7 +16,7 @@ id = "move.pane-direction-argv"
 source_lines = "tests/fake_backend/move.rs:165"
 target_function = "move_::run_pane_native（directional）/ ZellijBackend::move_pane（argv: move-pane <dir> -p <spec>）"
 source = "tmp/tasks/tm-87/design_verb-extension.md §2.1（MovePaneAction: Left/Right/Up/Down/Rotate ValueEnum positional）/§2.3（move_pane: op=Direction(ResizeDirection)・argv = move-pane <dir> -p <spec>）/§2.4（run_pane_native: 対象解決→move_pane→geometry比較→1行サマリ）/§5.1 + TASK-88 body【M1】 + tmp/tasks/tm-88/m1_result.log（CASE L/R/U/D: slot幾何完全不変のpane id付け替えswap・rc=0・pane id/tab id不変）"
-description = "native方向移動（4方位）の発行形式: 方向指定はMovePaneOp::Direction（ResizeDirection流用）としてbackendのmove_paneへ渡り、zellij argvはmove-pane <dir> -p <spec>に組み立てられる。-p指定により非focus paneを対象にできる（M1(b)(c)実測: focusは元paneに追従しzeller側のfocus制御は不要）。fakeはM1の実配置（左1 pane+右上/右下）をfixtureにし、対象paneだけでなく全paneの幾何・ID・title・focusを照合する（REVIEW-3指摘1: 交換相手まで実測どおり——C left→A〔左の大pane〕・A right→C〔右側の下段〕・C up→B・B down→C。Left/Up・Right/Downを同一slot扱いしない。focusはM1実測則: 交換2 paneのうちfocusがあれば移動paneへ遷移）"
+description = "native方向移動（4方位）の発行形式: 方向指定はMovePaneOp::Direction（ResizeDirection流用）としてbackendのmove_paneへ渡り、zellij argvはmove-pane <dir> -p <spec>に組み立てられる。-p指定により非focus paneを対象にできる（M1(b)(c)実測: focusは元paneに追従しzelper側のfocus制御は不要）。fakeはM1の実配置（左1 pane+右上/右下）をfixtureにし、対象paneだけでなく全paneの幾何・ID・title・focusを照合する（REVIEW-3指摘1: 交換相手まで実測どおり——C left→A〔左の大pane〕・A right→C〔右側の下段〕・C up→B・B down→C。Left/Up・Right/Downを同一slot扱いしない。focusはM1実測則: 交換2 paneのうちfocusがあれば移動paneへ遷移）"
 given = "M1実測の実配置（左 A=terminal_0 (y=0,x=0,29x50) focus・右上 B=terminal_1 (0,50,15x50)・右下 C=terminal_2 (15,50,14x50)）のFakeBackendに対する CASE L（terminal_2 Left）/ CASE R（terminal_0 Right）/ CASE U（terminal_2 Up）/ CASE D（terminal_1 Down）の各run_pane_native"
 expect_return = "いずれもOk。argvはmove-pane <dir> -p <spec>がちょうど1回。CASE L/RではA(0)とC(2)が交換（Rの相手は右上Bでない）・CASE U/DではB(1)とC(2)が交換でA不変。全paneの幾何・ID・titleが不変でfocusはM1実測則どおり（L: 移動pane 2へ・U/D: Aのまま）"
 
@@ -78,8 +78,8 @@ expect_return = "解決0件・不在はErr（ErrorClass=NoTarget・exit 3）。�
 id = "move.floating-pane-preflight"
 source_lines = "tests/fake_backend/move.rs:542"
 target_function = "move_::run_pane_native / run_pane_to_tab / run_pane_swap（floating pane対象外検査）"
-source = "tmp/tasks/tm-87/design_verb-extension.md §3.3（companion系preflight step1: floating paneはE6未検証のためPreflight error / native系floating pane扱い: M1実測では方向移動はrc=0で座標shiftとして動作〔slot swapでない〕しrotateはno-opとなる。この挙動はslot配置の変更の直観に反するためcompanion系と同一にPreflight error exit 7としremap --embed-floating併用〔tiled化してから移動〕をhintする）/§4.1（floating pane対象 → Preflight 7〔native・companion双方〕）/§5.1 + TASK-88 body【M1】floatingは座標shift rc=0〔zellerはPreflight errorで統一〕 + tmp/tasks/tm-88/m1_result.log（M1 (e): x=25→15の座標shift・rotateは不変）"
-description = "floating paneの遮断（native・companion双方）: 対象paneがfloatingの場合、native系（方向移動・rotate）はM1実測の座標shiftという直観に反する挙動をとるため、companion系と同一に状態変更前にPreflight errorで中断する（exit codeでは判別不能・zellerは到達させない）。native系はremap --embed-floating併用のhintを含む"
+source = "tmp/tasks/tm-87/design_verb-extension.md §3.3（companion系preflight step1: floating paneはE6未検証のためPreflight error / native系floating pane扱い: M1実測では方向移動はrc=0で座標shiftとして動作〔slot swapでない〕しrotateはno-opとなる。この挙動はslot配置の変更の直観に反するためcompanion系と同一にPreflight error exit 7としremap --embed-floating併用〔tiled化してから移動〕をhintする）/§4.1（floating pane対象 → Preflight 7〔native・companion双方〕）/§5.1 + TASK-88 body【M1】floatingは座標shift rc=0〔zelperはPreflight errorで統一〕 + tmp/tasks/tm-88/m1_result.log（M1 (e): x=25→15の座標shift・rotateは不変）"
+description = "floating paneの遮断（native・companion双方）: 対象paneがfloatingの場合、native系（方向移動・rotate）はM1実測の座標shiftという直観に反する挙動をとるため、companion系と同一に状態変更前にPreflight errorで中断する（exit codeでは判別不能・zelperは到達させない）。native系はremap --embed-floating併用のhintを含む"
 given = "is_floating=trueのterminal paneを対象とした、native系（action=left・rotate）・companion系（--to-tab・--swap-with）各経路の実行"
 expect_return = "いずれもErr（ErrorClass=Preflight・exit 7）。native系はmessageにembed-floating系のhintを含む。move_pane・pipe・companion setupはすべて不発"
 
@@ -230,7 +230,7 @@ expect_return = "いずれもErr（ErrorClass=OperationFailed・exit 5）"
 [[excluded]]
 item = "focus追従の実機検証（native系moveのfocus挙動: -p指定でfocusは元paneに残る・-pなしはfocused paneが動きfocus追従）"
 source = "tmp/tasks/tm-87/design_verb-extension.md §3.3（§5.2: focus挙動はfakeでは検証しない）+ TASK-88 body【M1】 + tmp/tasks/tm-88/m1_result.log（(b-contrast)）・m1c_result.log（非focus対象でもfocusは元paneのまま）"
-reason = "zellij側の挙動の実測事実（L4）でありzeller実装はfocus制御を行わない（native系は常に-p指定・focus復帰不要。§2.4のrun_pane_nativeにfocus操作なし）。zeller側に検証対象の挙動が存在しないため条件化不能。実測事実はdocs記録用"
+reason = "zellij側の挙動の実測事実（L4）でありzelper実装はfocus制御を行わない（native系は常に-p指定・focus復帰不要。§2.4のrun_pane_nativeにfocus操作なし）。zelper側に検証対象の挙動が存在しないため条件化不能。実測事実はdocs記録用"
 decided_at = "2026-09-25"
 decided_by = "claude"
 
@@ -244,14 +244,14 @@ decided_by = "claude"
 [[excluded]]
 item = "singleton判定/自動close基準の実機確認（zellijのtab自動closeが「最後のpane抜け」の何を基準に発火するか。tiled non-selectableなplugin paneのみ残るtabが自動closeされるか否か）"
 source = "tmp/tasks/tm-87/design_verb-extension.md §7 M9（singleton判定基準の確認事項）+ §3.3（順序規則はselectable基準のsingleton判定で自動closeを回避する想定）"
-reason = "zellij側挙動の実機確認（L4・M9）。zeller側の順序規則（selectable基準の判定と発行順序）はmove.swap-order-singleton-ruleがL2で条件化する"
+reason = "zellij側挙動の実機確認（L4・M9）。zelper側の順序規則（selectable基準の判定と発行順序）はmove.swap-order-singleton-ruleがL2で条件化する"
 decided_at = "2026-09-25"
 decided_by = "claude"
 
 [[excluded]]
 item = "floating paneへの方向移動が座標shiftとして動作すること・rotateがno-opとなること自体（M1(e)実測事実: rc=0でx=25→15の座標shift・slot swapでない）"
 source = "tmp/tasks/tm-87/design_verb-extension.md §3.3（native系floating pane扱い: M1実測では座標shiftとして動作。この挙動はslot配置の変更の直観に反するためPreflight errorとする。座標shiftの実測事実〔M1(e)〕はdocs記録用の事実として残す）+ tmp/tasks/tm-88/m1_result.log（M1 (e)）"
-reason = "zellerはPreflight errorで当該経路を到達不能にするため（move.floating-pane-preflight）zeller側の検証条件にならない。実測事実はdocs記録用（設計§6 docs更新範囲で詳細設計へ記録）"
+reason = "zelperはPreflight errorで当該経路を到達不能にするため（move.floating-pane-preflight）zelper側の検証条件にならない。実測事実はdocs記録用（設計§6 docs更新範囲で詳細設計へ記録）"
 decided_at = "2026-09-25"
 decided_by = "claude"
 
@@ -272,7 +272,7 @@ decided_by = "claude"
 [[excluded]]
 item = "go-to-tab / go-to-tab-by-id / focus-pane-id の取扱い（M2実測由来の実装メモ: go-to-tab-by-idはpositional・go-to-tab indexの意味・focus-pane-idはpositionalでalready-focused rc=2はbest-effort無視）"
 source = "tmp/tasks/tm-87/design_verb-extension.md §2.3・§3.3（focus-pane-idの実装メモ: focus復帰をbest-effortで実装する箇所では当該rc=2は無視する扱い〔remap DD-10.7 step 6と同一規則〕）+ tmp/tasks/tm-88/m2_result.log（(e)系列・fp1/fp2: focus-pane-id -pはrc=2・positional形式・already focused rc=2）"
-reason = "move系5操作はいずれもこれらactionを未使用（tab交換は-t直接指定でfocus不変のためgo-to併用・focus復帰・step毎focus追跡は不要〔M2確定〕。native系はfocus追従がzellij側挙動。companion系のfocus遷移はzellij側should_change_focus=trueに任せる〔§3.4〕）。zeller側に検証対象の挙動が存在しない。remap側のfocus-pane-id規則はremap-sequence.focus-pane-id-after-override-per-tabが管轄"
+reason = "move系5操作はいずれもこれらactionを未使用（tab交換は-t直接指定でfocus不変のためgo-to併用・focus復帰・step毎focus追跡は不要〔M2確定〕。native系はfocus追従がzellij側挙動。companion系のfocus遷移はzellij側should_change_focus=trueに任せる〔§3.4〕）。zelper側に検証対象の挙動が存在しない。remap側のfocus-pane-id規則はremap-sequence.focus-pane-id-after-override-per-tabが管轄"
 decided_at = "2026-09-25"
 decided_by = "claude"
 

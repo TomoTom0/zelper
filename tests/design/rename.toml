@@ -211,7 +211,7 @@ decided_by = "claude"
 [[excluded]]
 item = "EXITED行そのものへのaction rename-session挙動の直接実証（実zellij 0.44.3でEXITED行を生成してrenameを試る系列）"
 source = "tmp/tasks/tm-95/design_rename-session.md §2.4（EXITED行そのものへのaction rename-sessionの直接実証はEXITED行が再現不能なため未達〔§3根拠6〕。「行なし死data」「不在名」の失敗実測〔M95-A/D〕からの推測として扱う。事前拒否により当該経路はzellerから到達不能になるため、推測が外れても表面化しない）"
-reason = "EXITED行をlist-sessionsへ出現させる生成経路が特定不能（TASK-84 M6〜M8・M95ともSIGKILL/SIGTERMいずれでも不出現）。exited-name-preflight-refused条件の事前拒否によりzellerから当該経路は到達不能。実機EXITED行はL4実測記録が正本"
+reason = "EXITED行をlist-sessionsへ出現させる生成経路が特定不能（TASK-84 M6〜M8・M95ともSIGKILL/SIGTERMいずれでも不出現）。exited-name-preflight-refused条件の事前拒否によりzelperから当該経路は到達不能。実機EXITED行はL4実測記録が正本"
 decided_at = "2026-11-13"
 decided_by = "claude"
 

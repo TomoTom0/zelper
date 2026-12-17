@@ -118,8 +118,8 @@ id = "remove-session.me-preflight-warning-before-execution"
 source_lines = "tests/cli/list_read_send.rs:3639"
 target_function = "remove::run_session（--me実行前のstderr warning）"
 source = "tmp/tasks/tm-84/design_remove-session.md §2.3（自壊時の報告契約〔best-effort〕: --me実行ではdelete-sessionの効果としてzelper自身が巻き込まれ、報告・exit status・postcondition検証が実行されない可能性がある。実装は通常経路と同一code pathとし検証・報告を意図的にskipする特殊分岐は作らない。kill後の出力は失われるため、実行前にstderrへ警告行を出力する〔唯一確実な通知経路〕: warning: removing the current session 'X'; zelper may be terminated before reporting）"
-description = "--me実行前の警告行: 自session削除はzelper自身のprocess treeを巻き込みうるため、delete-session呼出の前にstderrへ警告行（removing the current session + 実行されない可能性の旨）を出力する。実行自体は通常経路（検証・報告の意図的skipなし）で、fake backend環境では通常の成功経路としてremoved報告まで完結する。警告行が削除開始より前であることはshimのdelete handler開始marker（親zellerのstderrへ直接出力）との順序比較で検証する"
-given = "fake zellij shim（FAKE_SESSIONS=fake-sess稼働・delete-session handlerは開始markerをzeller stderrへ出力）でZELLIJ_SESSION_NAME=fake-sessを設定した環境での zelper remove session --me --yes の実行"
+description = "--me実行前の警告行: 自session削除はzelper自身のprocess treeを巻き込みうるため、delete-session呼出の前にstderrへ警告行（removing the current session + 実行されない可能性の旨）を出力する。実行自体は通常経路（検証・報告の意図的skipなし）で、fake backend環境では通常の成功経路としてremoved報告まで完結する。警告行が削除開始より前であることはshimのdelete handler開始marker（親zelperのstderrへ直接出力）との順序比較で検証する"
+given = "fake zellij shim（FAKE_SESSIONS=fake-sess稼働・delete-session handlerは開始markerをzelper stderrへ出力）でZELLIJ_SESSION_NAME=fake-sessを設定した環境での zelper remove session --me --yes の実行"
 expect_return = "exit 0。stderrにwarning行（removing the current sessionを含む）が出る。FAKE_LOGに `delete-session fake-sess -f` あり。stdoutには通常の成功報告（removed session 'fake-sess' (current session)）がある（fake backendでは自壊しないため通常経路の検証も含む）"
 
 [[condition]]
@@ -233,7 +233,7 @@ expect_return = "(i) Ok。callsに `delete-session dead1 -f` あり・list_sessi
 [[excluded]]
 item = "行なし残data（registry掃除済み・cacheにsession_info残留のsession）への削除到達"
 source = "tmp/tasks/tm-84/design_remove-session.md §2.4（行なしの残dataのみのsessionはzellerの世界model〔=list_sessions行〕の外であり、v1では対象外。手動の zellij delete-session NAME でのみ到達可能。既知制限としてhelpに記載）・§7実装上の注意"
-reason = "zellerの存在確認がlist_sessions行基準のため当該系列は事前NoTargetで到達不能（仕様上の対象外）。helpの既知制限記載で扱い、検証条件は持たない"
+reason = "zelperの存在確認がlist_sessions行基準のため当該系列は事前NoTargetで到達不能（仕様上の対象外）。helpの既知制限記載で扱い、検証条件は持たない"
 decided_at = "2026-11-13"
 decided_by = "claude"
 
@@ -247,6 +247,6 @@ decided_by = "claude"
 [[excluded]]
 item = "zellij kill-session / kill-all-sessions / delete-all-sessions の直接wrap（一括削除の1呼び出し化・-yの受け渡し）"
 source = "tmp/tasks/tm-84/design_remove-session.md §2.1（kill-sessionとdelete-session -fの終状態は同一〔行+data完全消滅〕のため専用の文法表面は不要）・§2.2（kill-all/delete-allを呼ばない理由: per-target loopのみがdata.results[]のper-target報告・部分失敗を提供できる + kill-all/delete-allは-yなし非TTYでpanic rc=101し、-yありでもdelete-all-sessions -f -yはRUNNINGに何もしないrc=0・死dataも消さないrc=0という信頼できない応答のため設計がこれらに依存しない）・§2.8（zellerは確認promptを担うzellij commandを一切呼ばないため-yの受け渡し規則は不要）"
-reason = "不採用の設計判断（zellerはkill-all/delete-all系zellij commandを発行しない）。発行しないことの検出はdelete-session-f-argv条件のargv検証（delete-session <name> -f のみ・kill-/delete-all呼出なし）が担う"
+reason = "不採用の設計判断（zelperはkill-all/delete-all系zellij commandを発行しない）。発行しないことの検出はdelete-session-f-argv条件のargv検証（delete-session <name> -f のみ・kill-/delete-all呼出なし）が担う"
 decided_at = "2026-11-13"
 decided_by = "claude"
