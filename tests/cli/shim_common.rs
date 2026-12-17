@@ -5,7 +5,7 @@
 //
 // # 機構分類と命名規則（正本。新規機構追加時は本表へ反映すること）
 //
-// L3はassert_cmd→zeller実binary→shim子processという境界があり、test codeから
+// L3はassert_cmd→zelper実binary→shim子processという境界があり、test codeから
 // shimへ渡せるchannelがenvに限られるため、応答差替・失敗注入はenv機構が構造上
 // 必然（L2 FakeBackend〔tests/fake_backend/fake.rs・programmatic注入〕との
 // 実装統合はしない。語彙対応はdocs/testing/test-plan.md §2.9対応表）。
@@ -122,7 +122,7 @@ if [[ "$1" == "list-sessions" ]]; then
   # from名の行は応答行の先頭field（session名）をto名へ差し替える
   # （rename-session後のlist-sessions再取得 = postcondition検証への応答反映。
   # .deletedの除外機構と同型の状態file機構。行のEXITED表記等の残りは不変）。
-  # TASK-98: 差替は完全名一致。.renamed行は `<from> <to>`（toはzellerのUsage
+  # TASK-98: 差替は完全名一致。.renamed行は `<from> <to>`（toはzelperのUsage
   # 検査で空白不含が保証されるため、最終token=to・残り全体=fromとして復元）。
   # 行側の名前は最後のmarkerで抽出し（本体parserと同一論理）等値比較——
   # marker含有名（x と x [Created 5m ago] の共存）で接頭一致が非対象行まで
@@ -151,14 +151,14 @@ fi
 if [[ "$1" == "delete-session" ]]; then
   # TASK-84: `zellij delete-session <NAME> -f`（top-level positional。--session接頭
   # なし）。FAKE_FAIL_DELETE_SESSION（失敗させるsession名のspace区切りlist）に一致
-  # する名前はrc=1 + stderrで失敗（部分失敗注入。zellerの事前NoTargetで不在には
+  # する名前はrc=1 + stderrで失敗（部分失敗注入。zelperの事前NoTargetで不在には
   # 到達しないため汎用失敗応答でよい）。FAKE_MUTE_DELETE_SESSION=1はrc=0だが
   # list-sessions応答へ反映しない（rc=0・postcondition不一致模擬）。通常は成功
-  # stdout 2行（M5 E実測形式。zellerはこれをparseしない）+ 削除名を
+  # stdout 2行（M5 E実測形式。zelperはこれをparseしない）+ 削除名を
   # ${FAKE_LOG}.deletedへ記録
   # TASK-84指摘3: 削除開始の順序検証用marker。shim自体のstderrはbackendに
-  # captureされてtestへ届かないため、親（zeller）のfd 2（testがcaptureするstderr）
-  # へ直接出す。zellerのwarning行がこのmarkerより前に現れることで「自壊前通知」
+  # captureされてtestへ届かないため、親（zelper）のfd 2（testがcaptureするstderr）
+  # へ直接出す。zelperのwarning行がこのmarkerより前に現れることで「自壊前通知」
   # （§2.3）を検証する
   echo "shim: delete-session handler start" > /proc/$PPID/fd/2 2>/dev/null || true
   # TASK-98: argv要素数検査——`delete-session <NAME> -f`の3要素固定（NAMEは
@@ -392,7 +392,7 @@ if [[ "$3" == "action" ]]; then
       echo "ok"; exit 0;;
     # TASK-88: FAKE_FAIL_MOVE_PANE設定時はmove-pane系actionを非zero終了させる
     # （OperationFailed exit 5の検証用）。未設定時はrc=0（pane状態は変えないため
-    # zeller側の幾何比較はno-op warning経路になる）
+    # zelper側の幾何比較はno-op warning経路になる）
     move-pane|move-pane-backwards)
       if [[ -n "$FAKE_FAIL_MOVE_PANE" ]]; then echo "boom" >&2; exit 1; fi
       echo "ok"; exit 0;;
@@ -542,7 +542,7 @@ if [[ "$3" == "action" ]]; then
       echo "ok"; exit 0;;
     # TASK-95: `zellij --session <from> action rename-session <to>`（run_action_as
     # 形式・M4 H実測）。FAKE_FAIL_RENAME_SESSION（失敗させるfrom名のspace区切り
-    # list）に一致するfromはrc=1 + stderrで失敗（実行段の失敗注入。zellerの事前
+    # list）に一致するfromはrc=1 + stderrで失敗（実行段の失敗注入。zelperの事前
     # 検査で不在・衝突へは到達しないため汎用失敗応答——FAKE_FAIL_DELETE_SESSION
     # と同一pattern。L3条件では行使しないが実zellij応答形式の再現資産として機構
     # を維持〔設計§2.10行使分担〕）。FAKE_MUTE_RENAME_SESSION=1はrc=0だが

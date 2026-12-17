@@ -624,7 +624,7 @@ fn rename_session_postcheck_list_failure_preserves_class_with_context() {
 
 /// 空白含みNEW_NAMEの事前拒否（§2.3）: zellij自体は空白含み名を受理する
 /// （実測M95-C3: "a b" rename成功）が、parse_sessionsがlist-sessions行の先頭
-/// wordのみを名前化するため空白含み名はzellerの世界modelで復元不能
+/// wordのみを名前化するため空白含み名はzelperの世界modelで復元不能
 /// （postcondition必敗）。zellij受理可能性と世界modelでの表現可能性は別問題で
 /// あり、世界modelで復元不能な名前の作成はUsage（exit 2）で事前拒否する
 // [covers:rename.session-whitespace-name-rejected]

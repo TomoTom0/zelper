@@ -37,7 +37,7 @@ id = "attach-detach.attach-run-interactive-stdio-inherit-no-timeout"
 source_lines = "src/zellij/process.rs:1071"
 target_function = "ZellijCliBackend::run_interactive（src/zellij/process.rs・attach_session実行経路）"
 source = "tmp/tasks/tm-87/design_verb-extension.md §2.3（run_interactive新設: CommandをStdio::inherit()×3（stdin/stdout/stderr）でspawnし、timeout無しでchild.wait()完結。既存run()は無変更。attach_session() = run_interactive([\"attach\", <session>])）・§5.2（attachのrun_interactive経路はsrc内#[cfg(test)]によるfake program差し替え（with_program・backend-process条件書pattern）で担保。attach呼出のexit codeはFAKE_ATTACH_EXIT envで差し替えprogram側に制御。real binaryのL3はTTY検査が先に立ち当該経路へ到達しないためL3側には配置しない——低-9修正）・§6（DD-3.1へrun_interactive例外追記: stdio inherit・timeout無効・既存run()無変更）"
-description = "attachのbackend経路の実行特性: zellij attachはstdioをinherit（fd 0/1/2ともzellerの対応fdを子が継承）してspawnされ、run()のtimeout機構を適用せずchildの終了まで待つ。対話attachは時間無制限が本質（run()の10s timeoutでは対話sessionが打ち切られる）ため、timeout無効とstdio inheritの2点を検証する。backend-process条件書と同一のwith_program・fake zellij test mutex・staging+atomic rename patternでsrc内から検証"
+description = "attachのbackend経路の実行特性: zellij attachはstdioをinherit（fd 0/1/2ともzelperの対応fdを子が継承）してspawnされ、run()のtimeout機構を適用せずchildの終了まで待つ。対話attachは時間無制限が本質（run()の10s timeoutでは対話sessionが打ち切られる）ため、timeout無効とstdio inheritの2点を検証する。backend-process条件書と同一のwith_program・fake zellij test mutex・staging+atomic rename patternでsrc内から検証"
 given = "src内#[cfg(test)]で、(a) 自身のfd 0/1/2の参照先を親process（getppid）の対応fdと比較し結果を報告fileへ書くfake programをwith_programで指向したbackendのattach_session()呼出、(b) backendのtimeout fieldへ短い値（数百ms）を設定した上で、それを超えてsleepしFAKE_ATTACH_EXIT=0で終了するfake programを指向したbackendのattach_session()呼出"
 expect_return_shape = "(a) 3 fdすべて親と同一（inherit検出・報告file経由）でOk。(b) timeout値を超過してもtimeout error（zellij call timed out）にならずOkで完結する（timeout無効）。終了code 0はOkとして返る"
 
@@ -64,7 +64,7 @@ id = "attach-detach.detach-no-client-noop-success"
 source_lines = "tests/fake_backend/attach.rs:152"
 target_function = "attach::run_detach"
 source = "tmp/tasks/tm-87/design_verb-extension.md §4.1（detach行。client不在時の挙動はM3で確定）・§4.2（detach成功data: { \"session\": \"work\" }）・§4.3（detach: `detached clients from session 'work'`（M3結果でno-client時文面確定））・§5.1（M3後のdetach no-client条件追加〔レビュー修正分〕） + 実測M3: tmp/tasks/tm-89/m3_result.log (a)(b)（単一client存在時: 外部detachでclient即切断・client exit 0・sessionはRUNNING継続・detach自身はrc=0 silent。client不在時: 同じくrc=0・stdout/stderr 0Bのsilent no-op成功） + TASK-89 body（no-client=exit 0条件を条件書へ追加する旨の確定）"
-description = "detachのno-op成功契約: zellijのaction detachはclient不在でもrc=0 silent（M3(b)実測確定）のため、zellerはclient数を検査せずrc=0を無条件で成功扱いする（no-op成功をerrorとしない）。単一client切断（M3(a): client exit 0・session RUNNING継続）とclient不在はzellerから同一に見え、human 1行サマリ/JSON envelopeで報告する"
+description = "detachのno-op成功契約: zellijのaction detachはclient不在でもrc=0 silent（M3(b)実測確定）のため、zelperはclient数を検査せずrc=0を無条件で成功扱いする（no-op成功をerrorとしない）。単一client切断（M3(a): client exit 0・session RUNNING継続）とclient不在はzelperから同一に見え、human 1行サマリ/JSON envelopeで報告する"
 given = "FakeBackend（detach_session呼出を記録しOkを返す）に対するrun_detach(backend, json)の実行（human出力・JSON出力の各々）"
 expect_return_shape = "いずれもOk（exit 0）。humanは `detached clients from session '<NAME>'` の1行。JSONはenvelope 1通でdata.session=NAME"
 
@@ -90,7 +90,7 @@ expect_return_shape = "いずれもOk（exit 0）。backendのargvは `attach -b
 id = "attach-detach.add-session-already-exists"
 source_lines = "tests/cli/list_read_send.rs:1868"
 target_function = "add::run_session（事前確認）"
-source = "tmp/tasks/tm-87/design_verb-extension.md §2.7（事前確認: list_sessionsで同名running session存在 → Preflight error「session already exists」）・§4.1（add session: 同名running session既存 Preflight 7） + 実測M5: tmp/tasks/tm-89/m5_result.log (e1)（既存running名へのattach -bはzellij素の実行ではrc=1・stderr `Session already exists`——zellerはこのzellij失敗を待たず事前確認でPreflightにする設計） + TASK-89 body（既存名rc=1 Session already exists）"
+source = "tmp/tasks/tm-87/design_verb-extension.md §2.7（事前確認: list_sessionsで同名running session存在 → Preflight error「session already exists」）・§4.1（add session: 同名running session既存 Preflight 7） + 実測M5: tmp/tasks/tm-89/m5_result.log (e1)（既存running名へのattach -bはzellij素の実行ではrc=1・stderr `Session already exists`——zelperはこのzellij失敗を待たず事前確認でPreflightにする設計） + TASK-89 body（既存名rc=1 Session already exists）"
 description = "add sessionの同名事前確認: list_sessionsに同名のrunning sessionが存在する場合は作成を試みずPreflight（exit 7）で拒否する（zellij側rc=1を待たないfail-fast）。EXITED行はrunningとみなさない（backend-parserのexited flagで除外して判定。EXITED同名はzellij委ね——excluded参照）"
 given = "FakeBackendのlist_sessionsに同名running session（exited=false）が存在する状態でのrun_session(backend, NAME, json)の実行、およびfake zellij shim（FAKE_SESSIONS応答にNAMEを含む）に対するzelper add session NAME --jsonの実行"
 expect_return = "Err。class=Preflight（exit 7相当）。messageはsession already existsを含む。create呼出（attach -b argv）は発生しない"
@@ -163,7 +163,7 @@ id = "attach-detach.add-session-invalid-name-usage-error"
 source_lines = "tests/cli/list_read_send.rs:2028"
 target_function = "add::run_session（app層冒頭のNAME validation）"
 source = "tmp/tasks/tm-96/design_add-session-name.md §2.2（NAME検査は (a) 空文字 (b) '/'含み (c) 空白含み (d) 先頭`-` の4種。いずれもUsage exit 2・一覧取得より前。空白含みはzellijが受理しても〔M96-A実測〕parse_sessionsがlist-sessions行の先頭wordのみを名前化するため世界modelで復元不能——postcondition必敗・session残留となるため事前検査必須。空文字〔M96-B〕・'/'含み〔M96-C〕はzellijが明示拒否するがrename NEW_NAMEとの対称性・fail-fastでwrap側でも事前検査。先頭`-`は`add session -- -x`の`--`通過系列がCLI解析を通過しbackendのattach -b NAME組み立て（`--`挿入なし。src/zellij/process.rs）へ到達するためzeller側clap依存の拒否が成立せず、有効option一致値〔-c等〕の下流挙動は未測定・zellij側option集合はzeller管理外のためzellij委ねでは契約保証不能——入力段の確定拒否が唯一のzeller側完結手段〕・§2.3（文面: NAME must not be empty / NAME must not contain '/' / NAME must not contain whitespace / NAME must not start with '-'。rename NEW_NAME版の変数名置換。contains(char::is_whitespace)でUnicode空白全般）・§2.4（検査位置: run_session冒頭・backend.list_sessions()より前。検査順 empty → '/' → whitespace → 先頭`-`）・§5条件書条件欄"
-description = "add session NAME validationのUsage事前拒否（L3）: 4種の無効NAME（空文字・'/'含み・空白含み・先頭`-`〔`--`経由〕）はUsage（exit 2）で一覧取得より前に拒否する。空文字はcli shimで到達可能な形式（positional引数の空文字列）、先頭`-`は`--`（option終端）経由でCLI解析を通過させた系列——`--`なしの先頭`-`はzeller側clapがexit 2で拒否するが文面がclap形式（envelope不整合）のため本契約（app層Usage文面）の対象外（現行挙動の観測記録はtm-96のobs log）。観測された受理・黙失敗・世界model復元不能系のみを検査し、それ以外の文字種の推測拒否はしない"
+description = "add session NAME validationのUsage事前拒否（L3）: 4種の無効NAME（空文字・'/'含み・空白含み・先頭`-`〔`--`経由〕）はUsage（exit 2）で一覧取得より前に拒否する。空文字はcli shimで到達可能な形式（positional引数の空文字列）、先頭`-`は`--`（option終端）経由でCLI解析を通過させた系列——`--`なしの先頭`-`はzelper側clapがexit 2で拒否するが文面がclap形式（envelope不整合）のため本契約（app層Usage文面）の対象外（現行挙動の観測記録はtm-96のobs log）。観測された受理・黙失敗・世界model復元不能系のみを検査し、それ以外の文字種の推測拒否はしない"
 given = "fake zellij shim（FAKE_SESSIONS=old稼働）に対する zelper add session --json の各構成: (i) 空文字列NAME (ii) a/b（'/'含み） (iii) a b（空白含み） (iv) -- -x（option終端経由の先頭`-`）"
 expect_return = "いずれもexit 2（Usage）。error.class=Usage。messageは NAME must not be empty / NAME must not contain '/' / NAME must not contain whitespace / NAME must not start with '-' の完全一致。FAKE_LOGにlist-sessions呼出・attach -b呼出ともになし（一覧取得より前のfail-fast。capability検査用の--version呼出はdispatch契約上残るためログ全体の空は要求しない——argv単位の不在検証とする）"
 
@@ -188,7 +188,7 @@ expect_return = "exit 0。FAKE_LOGに `attach -b a` あり。JSONはdata.session
 [[excluded]]
 item = "実TTYでのattach対話UI継続（zellij UIの描画・キー操作・対話中の挙動）"
 source = "tmp/tasks/tm-87/design_verb-extension.md §1.3（対話attach）・§2.5 + docs/design/first/260821/requirements.md §5（Zellijの通常の対話navigationの置き換えはnon-goal）"
-reason = "zellij側の対話UIでありzelperの契約範囲外（zellerはspawn・終了code・終了後サマリのみを担う——attach-success/attach-run-interactive-stdio-inherit-no-timeout条件）。実TTYを要する対話領域でL2/L3自動testの対象外"
+reason = "zellij側の対話UIでありzelperの契約範囲外（zelperはspawn・終了code・終了後サマリのみを担う——attach-success/attach-run-interactive-stdio-inherit-no-timeout条件）。実TTYを要する対話領域でL2/L3自動testの対象外"
 decided_at = "2026-09-25"
 decided_by = "claude"
 
@@ -202,21 +202,21 @@ decided_by = "claude"
 [[excluded]]
 item = "複数attach client存在時のdetach実機挙動（最新clientのみdetachされ先発clientは描画凍結残留）"
 source = "実測M3: tmp/tasks/tm-89/m3_result.log (c)・m3_result_run2.log（2 client同時attachで外部detachの1回目は後発clientのみ切断・先発clientは10s後もSTILL_ALIVE・typescript byte数不変の凍結残留。2回目のdetachでも先発client残存） + TASK-89 body（複数client時は最新clientのみdetach・先発clientは凍結残留（docs注記要））"
-reason = "zellij側のclient選択挙動でzellerにclient数依存の分岐なし（zellerはrc=0を成功扱いするのみ——detach-no-client-noop-success条件）。実TTY client 2件構成はL2 fake/L3 shimで再現できず、実機挙動は実測記録が事実出典として十分。docs注記（DD-14）で扱う"
+reason = "zellij側のclient選択挙動でzelperにclient数依存の分岐なし（zelperはrc=0を成功扱いするのみ——detach-no-client-noop-success条件）。実TTY client 2件構成はL2 fake/L3 shimで再現できず、実機挙動は実測記録が事実出典として十分。docs注記（DD-14）で扱う"
 decided_at = "2026-09-25"
 decided_by = "claude"
 
 [[excluded]]
 item = "EXITED同名sessionへのattach -b（add session）の挙動"
 source = "tmp/tasks/tm-87/design_verb-extension.md §2.7（EXITED同名はM5挙動確定までzellijへ委ね結果を報告） + 実測M5: tmp/tasks/tm-89/m5_result_run2.log §4・m5_result_run3.log（server SIGKILLでEXITED行をlist-sessionsへ出現させられずEXITED_ENTRY_ABSENT——EXITED同名衝突状態を再現不能） + TASK-89 body（EXITED同名は実測不能のためzellij委ね・報告の設計どおり）"
-reason = "実測不能（EXITED状態の再現手段なし）のため仕様を確定できず専用条件は書けない。zeller挙動は結果の委ね報告に徹し、rc≠0時の報告はadd-session-create-fail-operation-failed条件が・rc=0時はpostcondition検証（add-session-postcondition-missing-verification-failed条件）が担う"
+reason = "実測不能（EXITED状態の再現手段なし）のため仕様を確定できず専用条件は書けない。zelper挙動は結果の委ね報告に徹し、rc≠0時の報告はadd-session-create-fail-operation-failed条件が・rc=0時はpostcondition検証（add-session-postcondition-missing-verification-failed条件）が担う"
 decided_at = "2026-09-25"
 decided_by = "claude"
 
 [[excluded]]
 item = "M4非TTY素attachのzellij panic再現（could not enable raw mode・exit 101・stdout汚染84B）"
 source = "実測M4: tmp/tasks/tm-89/m4_result.log・m4_result_run2.log（全fd非TTYのzellij attachはos_input_output.rsでpanic exit 101・stdoutへ84Bのescape列） + TASK-89 body（非TTY素attachはpanic 101のためzelperはfail-fast Preflight exit 7）"
-reason = "zellij側の挙動でありzellerの再現対象でない。zelperはTTY検査でpanicより前にfail-fastする（attach-non-tty-preflight条件）。fail-fast設計の根拠は実測log記録で十分"
+reason = "zellij側の挙動でありzelperの再現対象でない。zelperはTTY検査でpanicより前にfail-fastする（attach-non-tty-preflight条件）。fail-fast設計の根拠は実測log記録で十分"
 decided_at = "2026-09-25"
 decided_by = "claude"
 
@@ -237,14 +237,14 @@ decided_by = "claude"
 [[excluded]]
 item = "add sessionの作成option不在（--layout等）と作成後remap合成運用（zelper add session work && zelper --session work remap three）"
 source = "tmp/tasks/tm-87/design_verb-extension.md §1.3（session作成のoption（--layout等）は実測M5の結果待ち。attach -b側にlayout引数がなければv1は素の作成のみとし、layout適用は作成後のremap合成で担う） + 実測M5: tmp/tasks/tm-89/m5_result.log (0)（zellij attach --helpにlayout系引数なし。-b/-c/--index/-f等のみで作成layout指定不能と確定）"
-reason = "M5で「attach -bにlayout引数なし」が確定しv1は素の作成のみ（不在optionの検証はcli-grammar.tomlのhelp出現条件の管轄）。合成運用はdocs記載事項でzeller実装分岐なし"
+reason = "M5で「attach -bにlayout引数なし」が確定しv1は素の作成のみ（不在optionの検証はcli-grammar.tomlのhelp出現条件の管轄）。合成運用はdocs記載事項でzelper実装分岐なし"
 decided_at = "2026-09-25"
 decided_by = "claude"
 
 [[excluded]]
 item = "attach -b作成直後の空session状態（tab1・pane 0件のskelton）とfirst attachでのdefault layout具現化・空sessionへのremap可否"
 source = "実測M5: tmp/tasks/tm-89/m5_result.log 形式A/C（作成直後はlist-panes 0件・tabは `Tab #1` のみ）・m5_result_run2.log §3（first attachで5 pane〔plugin 4 + terminal 1〕が具現化。作成後remap合成は空sessionへのremapになる） + TASK-89 body（docs記載要・実装手順へ空sessionへのremap可否確認を追加）"
-reason = "zellij側の遅延具現化挙動の事実記録でありzeller実装分岐なし。docs（DD-14・運用記載）と実装手順の確認事項で扱う"
+reason = "zellij側の遅延具現化挙動の事実記録でありzelper実装分岐なし。docs（DD-14・運用記載）と実装手順の確認事項で扱う"
 decided_at = "2026-09-25"
 decided_by = "claude"
 

@@ -12,7 +12,7 @@ fn zelper(tag: &str) -> (Command, PathBuf) {
     (command_on(&dir, &log), log)
 }
 
-/// 既存のshim環境（dir/log）に対する2回目以降のzeller呼出し（TASK-98）。
+/// 既存のshim環境（dir/log）に対する2回目以降のzelper呼出し（TASK-98）。
 /// 同一shim状態file（${FAKE_LOG}.deleted等）を参照し続けるため、remove実行後の
 /// list-sessions応答反映を同一環境で観測できる。zelper()の再呼び出しはsetup時の
 /// 状態file初期化（.deleted truncate等）で反映状態が消えるため使えない
@@ -2021,8 +2021,8 @@ fn add_session_postcondition_empty_list_is_verification_failed() {
 /// 名前化するため世界modelで復元不能〔postcondition必敗・session残留〕。空文字・
 /// '/'含みはzellijが明示拒否〔M96-B/C実測〕するがrename NEW_NAMEとの対称性・
 /// fail-fastでwrap側でも事前検査。先頭`-`は`--`通過系列が`--`挿入なしの
-/// attach -b NAME組み立てへ到達するため入力段の確定拒否が唯一のzeller側完結手段）。
-/// 先頭`-`は`--`（option終端）経由でCLI解析を通過させる——`--`なしはzeller側clapが
+/// attach -b NAME組み立てへ到達するため入力段の確定拒否が唯一のzelper側完結手段）。
+/// 先頭`-`は`--`（option終端）経由でCLI解析を通過させる——`--`なしはzelper側clapが
 /// exit 2で拒否するが文面がclap形式（envelope不整合）のため本契約（app層Usage文面）
 /// の対象外
 // [covers:attach-detach.add-session-invalid-name-usage-error]
@@ -2997,7 +2997,7 @@ fn add_pane_option_argv_map() {
 /// --inlineは--layout-stringへmap）: 3形式それぞれのmap先argvがFAKE_LOGで確認
 /// でき、shimのnew-tab handler（採番id応答+tabs状態file反映）により
 /// postcondition通過でexit 0する。(iv)は--layoutへのpath形式入力（'/'入り）が
-/// 拒否・書換えされず-lへ透過するzellerの契約検証（TASK-91: 適用しない決定。
+/// 拒否・書換えされず-lへ透過するzelperの契約検証（TASK-91: 適用しない決定。
 /// zellij -lがpathを正規受理するため。DD-11 tab --layout受理仕様）。
 /// TASK-102: (v)〜(viii)でZELLIJ_LAYOUT_DIR設定時の--layout-dir付与契約を検証
 /// （名前探索dirを一覧基準へ統一。設計tmp/tasks/tm-102/design-layout-dir-unification.md §5/§7）。
@@ -3633,7 +3633,7 @@ fn remove_session_me_uses_resolved_name() {
 
 /// --me実行前のstderr警告行（§2.3）: 自session削除はzelper自身のprocess treeを
 /// 巻き込みうるため、delete-session呼出の前にstderrへ警告行を出す。shimの
-/// delete-session handler開始marker（親zellerのstderrへ直接出力）より前に警告行が
+/// delete-session handler開始marker（親zelperのstderrへ直接出力）より前に警告行が
 /// 現れることで順序を検証する（終了後の存在確認だけでは削除後に移しても通る）。
 /// 実行は通常経路（fake shim環境では自壊しないため成功報告まで完結）
 // [covers:remove-session.me-preflight-warning-before-execution]
@@ -4547,7 +4547,7 @@ fn rename_session_same_name_is_usage_error() {
 /// 先頭`-`はTASK-97追加——`--`option終端経由の通過系列が`--`挿入なしの
 /// rename-session <to>組み立てへ到達するため入力段の確定拒否〔add session NAME
 /// 検査〔TASK-96〕と対称〕。それ以外の文字種は事前拒否しない）。先頭`-`は`--`
-/// （option終端）経由でCLI解析を通過させる——`--`なしはzeller側clapがexit 2で
+/// （option終端）経由でCLI解析を通過させる——`--`なしはzelper側clapがexit 2で
 /// 拒否するが文面がclap形式（envelope不整合）のため本契約の対象外。4案目のJSON
 /// 検証は`--json`を`--`より前に置く（`--`以降の`--json`はpositional化するため）
 // [covers:rename.session-invalid-new-name-usage-error]
