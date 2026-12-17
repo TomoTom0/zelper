@@ -107,7 +107,7 @@ pub fn run_session(
     // （process.rs run_action_as → zellij --session <from> action rename-session
     // <to>）へ到達するためclap依存の拒否が成立せず、未知option値はM95-C4 rc=2
     // 実測済みだが有効option一致値の下流挙動は未測定・zellij側option集合は
-    // zeller管理外のため、入力段の確定拒否が唯一のzeller側完結手段（add session
+    // zelper管理外のため、入力段の確定拒否が唯一のzelper側完結手段（add session
     // NAME検査〔TASK-96〕と対称の4種目）。検査順は empty → '/' → whitespace →
     // 先頭'-' → 同一名differ（文字種4種の形式検査が関係検査に先行）。旧NAMEは
     // 文字種検査対象外——世界model（一覧行）にある名前はそのままrename対象。
