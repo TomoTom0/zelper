@@ -8,7 +8,7 @@ zelper の開発 phase、現 phase、各 phase の完了条件、次 phase へ�
 
 | 項目 | 内容 |
 |------|------|
-| 現 phase | **Phase 9 完了後の保守・拡張期。** development-plan の Phase 1〜9 の成果物はすべて実在し（下表）、v0.2.0 の release 済み（PR #7）。tm に todo / pending の task は無く、未完了は TASK-60（wip）1 件のみ |
+| 現 phase | **Phase 9 完了後の保守・拡張期。** development-plan の Phase 1〜9 の成果物はすべて実在し（下表）、v0.2.0 の release 済み（PR #7）。tm に todo / pending の task は無く、未完了は TASK-60（wip）1 件のみだったが、2026-12-23 にその残手順が完了した（下表） |
 | 判定の根拠 | Phase 9 の成果物（README、usage 配布物 `docs/usage/`、互換性記載）は実在する。Phase 6〜8 の対象だった verb 群（remap v2/v3、session lifecycle、watch、move 系）は TASK-59〜99 で done になり、release 系の修正（TASK-106、PR #11）と error.class 全 11 種の pin（TASK-107、PR #13、dev 取り込み済み）まで完了している |
 | 注意 | development-plan は初回開発の手順定義であり、保守・拡張期の phase 定義は記録に無い。新規の大きな機能系列を始めるときは、この文書に新しい phase として定義を追記してから着手する |
 
@@ -48,7 +48,7 @@ development-plan の各 Phase の Required work / 成果物指定から引用し
 
 | 残件 | tm ID | 状態 | 備考 |
 |------|-------|------|------|
-| JSON stable fields の snapshot 無変更強制機構の導入判断 | TASK-60 | wip | 判断の推奨は非導入（案 e: 現状維持 + excluded reason 更新）で確定済み。前提 F8 の再検証も完了（2026-11-25 記録: read.rs の成功 envelope は inline 構築で F8 は FALSE、gap-B・gap-C は closed、gap-A は TASK-107 で処置済み）。残る手順は「非導入判断を独立レビューに通し、excluded reason の差し替えと `mise run verify-conditions` を実行すること」。最終更新は 2026-11-25 で、それ以降の記録は無い |
+| JSON stable fields の snapshot 無変更強制機構の導入判断 | TASK-60 | 完了（2026-12-23） | 非導入（案 e: 現状維持）で確定。2026-12-23 に独立レビューを実施し前提を実物で再検証（DD-4.2 の stable fields 限定、現行6条件の field assert が全 leaf path を検証、error.class 全11種 pin 済み、gap-B/gap-C closed、envelope の inline 構築は read/send/remove/watch だが実出力は CLI 条件で検証）。tests/design/json-contract.toml の excluded 行の reason を判断結果へ差し替え済み（item/source 不変、decided_at は判断確定日の 2026-09-14）。mise run verify-conditions は pass（20 files / 360 conditions / 363 tags / 61 excluded）。tm 側の status 更新（wip から done へ）は tm 管理側の残作業 |
 
 ## 運用
 
