@@ -67,8 +67,8 @@ expect_return_shape = "exit 3（NoTarget）かつstdoutがschema_version=1・ok=
 [[excluded]]
 item = "stable fieldsの将来互換をsnapshot testで無変更強制する機構"
 source = "docs/testing/test-plan.md §2.10（stable fieldsの将来互換: snapshot testで無変更を強制）"
-reason = "未test（機構不在）。stable fields（schema_version/ok/data/error.class/results[].target/results[].ok）の存在は本条件書の各envelope条件のfield assertで検証済みだが、snapshot fileによる無変更強制の機構は未導入。DD-4.2はstable外fieldの追加を許容するため、snapshot導入はstable外追加の検出抑制との整合判断を要する（tm起票済み）"
-decided_at = "2026-09-13"
+reason = "非導入と判断し確定（現状維持）。根拠: (1) DD-4.2のstable fieldsはschema_version/ok/data/error.class/results[].target/results[].okに限定され、その他はstable外と明示されるため、JSON全文のsnapshotはstable外のfieldや文面まで固定して契約と衝突する。stable fieldsだけに絞ったsnapshotでも新規検出力は(2)のとおり無く結論は同じ。(2) 現行6条件のfield assertがstable fieldsの全leaf pathを検証済み（成功/失敗envelope形状はunit、error.class文字列は全11種をpin〔TASK-107でgap-A処置済み〕、TargetedResultのtarget/okはunit、CLI levelで成功envelope・error envelope・read成功と部分失敗のresults[].target/okおよびerror.data.results〔gap-B/gap-Cはclosed〕）。fieldの除去・rename・型変化はいずれもassert不一致になる。(3) envelope生成はoutput::json::ok/errに単一化されていない（成功側はread/send/removeがinline構築、watchはDD-15の例外形状）が、生成箇所によらず実出力がCLI条件で検証されるためsnapshotの検出力は変わらない（前提F8の再検証2026-11-25、inline箇所へのremove追加確認2026-12-23）。(4) insta等の新規依存とsnapshot更新の手間に対し便益が無い。判断は2026-09-14に確定し、2026-12-23の独立レビューでも維持された"
+decided_at = "2026-09-14"
 decided_by = "claude"
 
 [[excluded]]
