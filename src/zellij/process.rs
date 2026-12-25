@@ -455,11 +455,11 @@ impl ZellijBackend for ZellijCliBackend {
                 // （DD-11透過契約の維持）。--layout-dirの前置は設計・実測形式に
                 // 合わせるもので、後置〔-l NAME --layout-dir X〕はshimの-l単一値
                 // 検証がexit 1で拒むためL3 test上も不可
-                if let Ok(d) = std::env::var("ZELLIJ_LAYOUT_DIR") {
-                    if !d.is_empty() {
-                        args.push("--layout-dir".into());
-                        args.push(d);
-                    }
+                if let Ok(d) = std::env::var("ZELLIJ_LAYOUT_DIR")
+                    && !d.is_empty()
+                {
+                    args.push("--layout-dir".into());
+                    args.push(d);
                 }
                 args.push("-l".into());
                 args.push(name.clone());
@@ -612,17 +612,8 @@ impl ZellijBackend for ZellijCliBackend {
         name: &str,
         opts: &crate::zellij::SessionCreateOpts,
     ) -> Result<(), ZelperError> {
-        // 非対話作成（M5実測: one-shot・rc=0・silent）。session解決に依存しない
-        // top-level argv（run_actionの--session接頭なし）
-        let mut args = vec!["attach".to_string(), "-b".to_string(), name.to_string()];
-        if let Some(layout) = &opts.layout {
-            // 存在しないlayoutはzellijがrc=1でsession未作成のまま失敗する（実測）
-            args.extend([
-                "options".to_string(),
-                "--default-layout".to_string(),
-                layout.clone(),
-            ]);
-        }
+        let layout_dir = std::env::var("ZELLIJ_LAYOUT_DIR").ok();
+        let args = build_create_session_args(name, opts, layout_dir.as_deref());
         let (status, stdout, stderr) = self.run_capture_in(&args, opts.cwd.as_deref())?;
         Self::classify_run(status, &stdout, &stderr)?;
         Ok(())
@@ -648,6 +639,32 @@ impl ZellijBackend for ZellijCliBackend {
         self.run_action_as(from, &["rename-session", to])?;
         Ok(())
     }
+}
+
+/// detached session作成（`add session`）のargvを組み立てる。
+/// 非対話作成（M5実測: one-shot・rc=0・silent）で、session解決に依存しない
+/// top-level argv（run_actionの--session接頭なし）。
+/// `opts.layout` 指定時かつ `layout_dir`（`ZELLIJ_LAYOUT_DIR`）が非空のとき、
+/// `new_tab`（TASK-102）と同じ方針で `options --layout-dir <DIR>` を転送して
+/// zelper一覧基準（DD-3.4）と探索先を統一する
+fn build_create_session_args(
+    name: &str,
+    opts: &crate::zellij::SessionCreateOpts,
+    layout_dir: Option<&str>,
+) -> Vec<String> {
+    let mut args = vec!["attach".to_string(), "-b".to_string(), name.to_string()];
+    if let Some(layout) = &opts.layout {
+        // 存在しないlayoutはzellijがrc=1でsession未作成のまま失敗する（実測）
+        args.push("options".to_string());
+        if let Some(d) = layout_dir
+            && !d.is_empty()
+        {
+            args.push("--layout-dir".to_string());
+            args.push(d.to_string());
+        }
+        args.extend(["--default-layout".to_string(), layout.clone()]);
+    }
+    args
 }
 
 /// run_interactive用のstderr capture（DD-14）。親自身のfd 2を一時的なcapture
@@ -1287,5 +1304,62 @@ exit 0
                 err.message()
             );
         }
+    }
+
+    /// add session --layout の ZELLIJ_LAYOUT_DIR -> --layout-dir 転送（argv 組み立て単位検証）:
+    /// layout指定あり + 非空layout_dir のときのみ `options --layout-dir <DIR> --default-layout <L>`
+    /// を構築する。layout_dir未設定・空文字時は `--layout-dir` を付与しない。
+    /// layout未指定時は layout_dir があっても `options` 自体を付与しない
+    // [covers:attach-detach.add-session-layout-dir-args-unit]
+    #[test]
+    fn create_session_args_forwards_layout_dir_when_set() {
+        let with_layout = crate::zellij::SessionCreateOpts {
+            layout: Some("work".to_string()),
+            cwd: None,
+        };
+        let with_path = crate::zellij::SessionCreateOpts {
+            layout: Some("/abs/custom.kdl".to_string()),
+            cwd: None,
+        };
+        let no_layout = crate::zellij::SessionCreateOpts::default();
+
+        assert_eq!(
+            build_create_session_args("s1", &with_layout, Some("/ly")),
+            vec![
+                "attach",
+                "-b",
+                "s1",
+                "options",
+                "--layout-dir",
+                "/ly",
+                "--default-layout",
+                "work"
+            ]
+        );
+        assert_eq!(
+            build_create_session_args("s2", &with_path, Some("/ly")),
+            vec![
+                "attach",
+                "-b",
+                "s2",
+                "options",
+                "--layout-dir",
+                "/ly",
+                "--default-layout",
+                "/abs/custom.kdl"
+            ]
+        );
+        assert_eq!(
+            build_create_session_args("s3", &with_layout, Some("")),
+            vec!["attach", "-b", "s3", "options", "--default-layout", "work"]
+        );
+        assert_eq!(
+            build_create_session_args("s4", &with_layout, None),
+            vec!["attach", "-b", "s4", "options", "--default-layout", "work"]
+        );
+        assert_eq!(
+            build_create_session_args("s5", &no_layout, Some("/ly")),
+            vec!["attach", "-b", "s5"]
+        );
     }
 }

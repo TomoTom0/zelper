@@ -353,11 +353,7 @@ fn add_session_passes_layout_and_cwd_to_backend() {
     run_session_with(&b, "work", Some("two"), Some(&dir), None, true).unwrap();
     let canon = std::fs::canonicalize(&dir).unwrap();
     let want = format!("attach -b work --layout two --cwd {}", canon.display());
-    assert!(
-        b.calls().iter().any(|c| *c == want),
-        "calls: {:?}",
-        b.calls()
-    );
+    assert!(b.calls().contains(&want), "calls: {:?}", b.calls());
     // layout名はそのまま通り、'/'含みpathは絶対化される
     let o = resolve_create_opts(None, None, Some("cfg")).unwrap();
     assert_eq!(o.layout.as_deref(), Some("cfg"));

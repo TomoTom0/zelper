@@ -4788,7 +4788,8 @@ fn add_session_layout_flag_config_default_and_precedence() {
     std::fs::write(&cfg, "[session]\ndefault_layout = \"cfglay\"\n").unwrap();
     // 設定既定: --layout無しでconfigのlayoutが `options --default-layout` で渡る
     let (mut cmd, log) = zelper("t1-cfg");
-    cmd.env("ZELPER_CONFIG", &cfg)
+    cmd.env_remove("ZELLIJ_LAYOUT_DIR")
+        .env("ZELPER_CONFIG", &cfg)
         .env("FAKE_SESSIONS_CREATE", "ok")
         .args(["add", "session", "w1"])
         .assert()
@@ -4801,7 +4802,8 @@ fn add_session_layout_flag_config_default_and_precedence() {
     );
     // --layout指定が設定より優先
     let (mut cmd, log) = zelper("t1-flag");
-    cmd.env("ZELPER_CONFIG", &cfg)
+    cmd.env_remove("ZELLIJ_LAYOUT_DIR")
+        .env("ZELPER_CONFIG", &cfg)
         .env("FAKE_SESSIONS_CREATE", "ok")
         .args(["add", "session", "w2", "--layout", "flaglay"])
         .assert()
@@ -4815,13 +4817,15 @@ fn add_session_layout_flag_config_default_and_precedence() {
     );
     // 設定なし: 従来argv（zellij自身のdefault_layoutに委ねる）
     let (mut cmd, _) = zelper("t1-none");
-    cmd.env("ZELPER_CONFIG", "/nonexistent-zelper.toml")
+    cmd.env_remove("ZELLIJ_LAYOUT_DIR")
+        .env("ZELPER_CONFIG", "/nonexistent-zelper.toml")
         .env("FAKE_SESSIONS_CREATE", "ok")
         .args(["add", "session", "w3"])
         .assert()
         .failure(); // 明示指定のconfig不在はUsage error
     let (mut cmd, log) = zelper("t1-none2");
-    cmd.env_remove("ZELPER_CONFIG")
+    cmd.env_remove("ZELLIJ_LAYOUT_DIR")
+        .env_remove("ZELPER_CONFIG")
         .env("XDG_CONFIG_HOME", "/nonexistent-zelper-xdg")
         .env("FAKE_SESSIONS_CREATE", "ok")
         .args(["add", "session", "w4"])
@@ -4835,10 +4839,133 @@ fn add_session_layout_flag_config_default_and_precedence() {
     // 壊れたconfigはUsage exit 2・作成不発
     std::fs::write(&cfg, "[session]\nbogus = 1\n").unwrap();
     let (mut cmd, log) = zelper("t1-bad");
-    cmd.env("ZELPER_CONFIG", &cfg)
+    cmd.env_remove("ZELLIJ_LAYOUT_DIR")
+        .env("ZELPER_CONFIG", &cfg)
         .args(["add", "session", "w5"])
         .assert()
         .code(2);
     assert!(!calls(&log).iter().any(|c| c.starts_with("attach -b")));
     let _ = std::fs::remove_file(&cfg);
+}
+
+/// add session --layout の ZELLIJ_LAYOUT_DIR -> --layout-dir 転送（L3実binary検証）:
+/// ZELLIJ_LAYOUT_DIR が非空で設定されているとき、--layout NAME・config default_layout・
+/// --layout PATH のいずれも `options --layout-dir <DIR> --default-layout <L>` を発行する。
+/// env空文字・未設定時は `--layout-dir` を付けず、layout未指定時は `options` 自体を付けない
+// [covers:attach-detach.add-session-layout-dir-forwarding]
+#[test]
+fn add_session_forwards_layout_dir_env() {
+    let _guard = FAKE_ZELLIJ_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let tmp_dir = std::env::temp_dir().join(format!("zelper-sess-ldir-{}", std::process::id()));
+    std::fs::create_dir_all(&tmp_dir).unwrap();
+    let cfg = tmp_dir.join("cfg.toml");
+    std::fs::write(&cfg, "[session]\ndefault_layout = \"cfglay\"\n").unwrap();
+    let layout_file = tmp_dir.join("custom.kdl");
+    std::fs::write(&layout_file, "layout {}\n").unwrap();
+    let canon_layout = std::fs::canonicalize(&layout_file).unwrap();
+
+    // (i) 非空env + --layout NAME -> --layout-dir 転送
+    let (mut cmd, log) = zelper("sess-ldir-flag");
+    cmd.env("ZELLIJ_LAYOUT_DIR", "/ly")
+        .env_remove("ZELPER_CONFIG")
+        .env("XDG_CONFIG_HOME", "/nonexistent-zelper-xdg")
+        .env("FAKE_SESSIONS_CREATE", "ok")
+        .args(["add", "session", "ld1", "--layout", "mylayout"])
+        .assert()
+        .success();
+    assert!(
+        calls(&log)
+            .iter()
+            .any(|c| c == "attach -b ld1 options --layout-dir /ly --default-layout mylayout"),
+        "calls: {:?}",
+        calls(&log)
+    );
+
+    // (ii) 非空env + config default_layout -> --layout-dir 転送
+    let (mut cmd, log) = zelper("sess-ldir-cfg");
+    cmd.env("ZELLIJ_LAYOUT_DIR", "/ly")
+        .env("ZELPER_CONFIG", &cfg)
+        .env("FAKE_SESSIONS_CREATE", "ok")
+        .args(["add", "session", "ld2"])
+        .assert()
+        .success();
+    assert!(
+        calls(&log)
+            .iter()
+            .any(|c| c == "attach -b ld2 options --layout-dir /ly --default-layout cfglay"),
+        "calls: {:?}",
+        calls(&log)
+    );
+
+    // (iii) 空文字env + --layout NAME -> --layout-dir 未付与
+    let (mut cmd, log) = zelper("sess-ldir-empty");
+    cmd.env("ZELLIJ_LAYOUT_DIR", "")
+        .env_remove("ZELPER_CONFIG")
+        .env("XDG_CONFIG_HOME", "/nonexistent-zelper-xdg")
+        .env("FAKE_SESSIONS_CREATE", "ok")
+        .args(["add", "session", "ld3", "--layout", "mylayout"])
+        .assert()
+        .success();
+    assert!(
+        calls(&log)
+            .iter()
+            .any(|c| c == "attach -b ld3 options --default-layout mylayout"),
+        "calls: {:?}",
+        calls(&log)
+    );
+
+    // (iv) env未設定 + --layout NAME -> --layout-dir 未付与
+    let (mut cmd, log) = zelper("sess-ldir-unset");
+    cmd.env_remove("ZELLIJ_LAYOUT_DIR")
+        .env_remove("ZELPER_CONFIG")
+        .env("XDG_CONFIG_HOME", "/nonexistent-zelper-xdg")
+        .env("FAKE_SESSIONS_CREATE", "ok")
+        .args(["add", "session", "ld4", "--layout", "mylayout"])
+        .assert()
+        .success();
+    assert!(
+        calls(&log)
+            .iter()
+            .any(|c| c == "attach -b ld4 options --default-layout mylayout"),
+        "calls: {:?}",
+        calls(&log)
+    );
+
+    // (v) 非空env + layout未指定 -> options自体を付けない
+    let (mut cmd, log) = zelper("sess-ldir-nolayout");
+    cmd.env("ZELLIJ_LAYOUT_DIR", "/ly")
+        .env_remove("ZELPER_CONFIG")
+        .env("XDG_CONFIG_HOME", "/nonexistent-zelper-xdg")
+        .env("FAKE_SESSIONS_CREATE", "ok")
+        .args(["add", "session", "ld5"])
+        .assert()
+        .success();
+    assert!(
+        calls(&log).iter().any(|c| c == "attach -b ld5"),
+        "calls: {:?}",
+        calls(&log)
+    );
+
+    // (vi) 非空env + --layout PATH -> --layout-dir 転送かつ絶対化path維持
+    let (mut cmd, log) = zelper("sess-ldir-path");
+    cmd.env("ZELLIJ_LAYOUT_DIR", "/ly")
+        .env_remove("ZELPER_CONFIG")
+        .env("XDG_CONFIG_HOME", "/nonexistent-zelper-xdg")
+        .env("FAKE_SESSIONS_CREATE", "ok")
+        .args([
+            "add",
+            "session",
+            "ld6",
+            "--layout",
+            layout_file.to_str().unwrap(),
+        ])
+        .assert()
+        .success();
+    let want = format!(
+        "attach -b ld6 options --layout-dir /ly --default-layout {}",
+        canon_layout.display()
+    );
+    assert!(calls(&log).contains(&want), "calls: {:?}", calls(&log));
+
+    let _ = std::fs::remove_dir_all(&tmp_dir);
 }

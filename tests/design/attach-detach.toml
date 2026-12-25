@@ -2,14 +2,14 @@
 # 出典: TASK-87設計書 tmp/tasks/tm-87/design_verb-extension.md（§1.3 grammar・§2.2 dispatch・§2.3 trait/run_interactive・§2.5 attach.rs・§2.7 add session・§4 error/exit/JSON契約・§5.1-5.3 test計画）
 #       + 実測M3/M4/M5（tmp/tasks/tm-89/m3_result.log・m3_result_run2.log・m4_result.log・m4_result_run2.log・m5_result.log・m5_result_run2.log・m5_result_run3.log）+ TASK-89/TASK-85 body（実測確定事実の正本）
 #       + TASK-93設計書 tmp/tasks/tm-93/design_session-zero-missing.md（D2/D3/D5: 0個正常系化・--session不在名の事前存在確認・add session一覧取得失敗のclass保持伝播）
-# 対応test（TASK-89手順5実施済み+REVIEW-2指摘5/6反映+TASK-93テスト先行更新+TASK-96テスト先行。1条件=1 test fnの1:1対応）: fake_attach（L2・5件。TASK-93のadd session一覧取得失敗2系とTASK-96のNAME検査fail-fast〔backend呼出ゼロ・境界case〕を含む）・tests/cli L3 shim拡張（11件。FAKE_DETACH_FAIL / FAKE_SESSIONS_CREATE / FAKE_SESSIONS_EMPTY〔0-session環境・0件文面はstderr出力〕・不在session名rc=1応答。TASK-93の非TTY attach解決先行1件とTASK-96のNAME検査Usage文面を含む）・src/zellij/process.rs内test（run_interactive系2件。REVIEW-2指摘2/3の退避FD漏れ検証・SIGINT disposition往復を含む）
+# 対応test（TASK-89手順5実施済み+REVIEW-2指摘5/6反映+TASK-93テスト先行更新+TASK-96テスト先行+TASK-1作成時option+ZELLIJ_LAYOUT_DIR転送修正。1条件=1 test fnの1:1対応）: fake_attach（L2・9件）・tests/cli L3 shim拡張（14件）・src/zellij/process.rs内test（3件: run_interactive系2件 + create_session_detached layout-dir argv 1件）
 # 層帰属（設計§5.2/§5.3・低-9修正）: attachのTTY検査はL3実binary（非TTY exit 7 envelope）+ L2 tty_ok注入。run_interactive経路はsrc内#[cfg(test)]のみ（L3実binaryはTTY検査が先に立ち到達しない。TASK-93後は解決がTTY検査より先——attach-non-tty-resolution-precedes-tty-check）。detach/add sessionはL2 fake backend + L3 shim
 [meta]
 feature = "attach-detach"
 source_file = "src/app/attach.rs"
 verified = true
-verified_at = "2026-11-14"
-verified_by = "claude"
+verified_at = "2026-12-25"
+verified_by = "agy"
 test_command = "cargo test"
 source_hash = "e8ba2b15fc833aeac0cf5ddda6b380b73a2d021c"
 note = "TASK-89手順5作成（実装前test-first）→手順2〜6実装・test追従完了（2026-09-25）→REVIEW-2（codex）指摘8件対応で13条件へ拡張（指摘5の新規条件1件。指摘1/2/3/4〔capture一時file排他作成0600+unlink・退避FDのF_DUPFD_CLOEXEC・SIGINT SIG_IGNと契約明確化・restoreのEINTR再試行と失敗報告〕は実装修正、指摘6〔attach-successの実出力検証〕はL2 test強化、指摘7〔docs全切断案内削除〕はdocs修正、指摘8〔shim状態file初期化〕はshim setup修正）。src/app/add.rs run_session・src/zellij/process.rs run_interactive（trait定義はsrc/zellij/mod.rs）・src/main.rs AddTarget::Session例外dispatchも検証対象。設計§5.1計画8条件+レビュー/実測確定による追加分4条件+REVIEW-2追加分1条件。stderr契約（DD-3.1/DD-14と同一）: attach実行中の子fd 2はcapture file（fd 0/1は元targetを継承）・stderrは子終了後に一括転写・v1で即時転送なし。実行中はSIGINTを親側で一時SIG_IGN（子がSIGINT処理して終了→wait復帰→転写→報告。execでのSIG_IGN継承を避けるためinstallはspawn後）。run_interactiveのstderrは実装上、親fd 2を一時的capture fileへ差し替えた上で継承し（親子で同一fd targetを保持 = inherit×3の維持）、子終了後に本来のstderrへ転写・非zero終了時のerror messageへ埋め込む（attach-zellij-fail条件のstderr埋込みとattach-run-interactive条件のfd同一性を両立する実装）。TASK-93実装で全条件緑化（2026-11-12）→コードレビュー指摘1/3対応: precheck/postcheck両条件へZellijUnavailable（exit 4）注入caseを追加（fake.rsへinject_failure_as機構。class保持が本質であることの検証強化）・precheck条件のfail-first説明を旧実装の実際の挙動（inject_failureは一度で消費されるため握り潰し後は作成・事後確認とも成功してOkになり、unwrap_err()が失敗する）へ修正。TASK-96: add session NAME検査（空文字・'/'含み・空白含み・先頭`-`の4種・Usage exit 2・一覧取得より前）のL3/L2条件2件をテスト先行で追加（設計: tmp/tasks/tm-96/design_add-session-name.md §2.2-§2.4・§5。fail-first赤確認: test_red_l3.log・test_red_l2.log・`--`なし先頭`-`の旧clap拒否観測: obs_no_ddash_clap.log）→実装工程（2026-11-14）でrun_session冒頭に4検査を追加し全条件緑化・検証記録を再設定（緑化: test_green_l3.log・test_green_l2.log・既存関連回帰: test_existing_related.log）。src/cli.rs（AddTarget::Session doc commentへ検証仕様追記）も検証対象——TASK-98（2026-11-14）テスト先行条件書更新: add-session-no-false-collision-with-truncated-prefixのL3条件を追加（設計: tmp/tasks/tm-98/design_name-truncation.md §2.3-1〔TASK-99 §7(i)注記どおりanchor化により切り詰め名一致の誤衝突拒否へ遷移した系列の解消〕・§5。テスト先行のためfail-first状態——現行〔name=先頭word〕ではpreflight誤衝突〔exit 7〕で赤〔tmp/tasks/tm-98/test_red.log〕。meta.verifiedはTASK-98実装工程での緑化確認後に再設定するためfalseへ移行。source_hashはsource_file〔src/app/attach.rs〕が本更新で不変のためTASK-96実装時の記録を継承）——（当時記録。TASK-98実装〔parse_sessions name抽出変更〕で緑化・cargo test --test cli_list_read_send 112件全pass〔tmp/tasks/tm-98/test_green.log〕）。verified/test_commandはTASK-98緑化確認に対する記録へ再設定。source_hashはsource_fileがTASK-98実装でも不変のためTASK-96実装時の記録を継承"
@@ -34,7 +34,7 @@ expect_return_shape = "いずれもOk（exit 0）。humanは `attach session '<N
 
 [[condition]]
 id = "attach-detach.attach-run-interactive-stdio-inherit-no-timeout"
-source_lines = "src/zellij/process.rs:1071"
+source_lines = "src/zellij/process.rs:1088"
 target_function = "ZellijCliBackend::run_interactive（src/zellij/process.rs・attach_session実行経路）"
 source = "tmp/tasks/tm-87/design_verb-extension.md §2.3（run_interactive新設: CommandをStdio::inherit()×3（stdin/stdout/stderr）でspawnし、timeout無しでchild.wait()完結。既存run()は無変更。attach_session() = run_interactive([\"attach\", <session>])）・§5.2（attachのrun_interactive経路はsrc内#[cfg(test)]によるfake program差し替え（with_program・backend-process条件書pattern）で担保。attach呼出のexit codeはFAKE_ATTACH_EXIT envで差し替えprogram側に制御。real binaryのL3はTTY検査が先に立ち当該経路へ到達しないためL3側には配置しない——低-9修正）・§6（DD-3.1へrun_interactive例外追記: stdio inherit・timeout無効・既存run()無変更）"
 description = "attachのbackend経路の実行特性: zellij attachはstdioをinherit（fd 0/1/2ともzelperの対応fdを子が継承）してspawnされ、run()のtimeout機構を適用せずchildの終了まで待つ。対話attachは時間無制限が本質（run()の10s timeoutでは対話sessionが打ち切られる）ため、timeout無効とstdio inheritの2点を検証する。backend-process条件書と同一のwith_program・fake zellij test mutex・staging+atomic rename patternでsrc内から検証"
@@ -43,7 +43,7 @@ expect_return_shape = "(a) 3 fdすべて親と同一（inherit検出・報告fil
 
 [[condition]]
 id = "attach-detach.attach-zellij-fail"
-source_lines = "src/zellij/process.rs:1163"
+source_lines = "src/zellij/process.rs:1180"
 target_function = "ZellijCliBackend::run_interactive（非zero終了）→ attach::run_attach_inner"
 source = "tmp/tasks/tm-87/design_verb-extension.md §2.3（run_interactive: 非zero終了はOperationFailed）・§4.1（attach: zellij attach非zero終了 OperationFailed 5）・§5.2（FAKE_ATTACH_EXIT） + 実測M3: tmp/tasks/tm-89/m3_result.log (b2)（不在session名はzellij側rc=1・stderr `Session 'm3ghost' not found. The following sessions are active:` + 候補行。attachも不在sessionで同一形式のzellij失敗になる） + tmp/tasks/tm-93/design_session-zero-missing.md D3（TASK-93: CLI経由の--session不在名はresolve_sessionの事前存在確認でNoTargetになるため、このzellij失敗には届かない。本条件はbackend直接呼出によるrun_interactive自体のmapping検証）"
 description = "attachのzellij非zero終了のerror mapping。代表が--session明示の不在session（zellijはrc=1・Session not found + 稼働session候補表示）で、これをOperationFailed（exit 5）へ変換しmessageへstderr本文を埋め込む。Session not foundをNoTarget（exit 3）へ切り替えない（stderr内容によるclass切替は設計上存在しない——backend-process.nonzero-exit-operation-failedと同一規則。TASK-93後、CLI経由の不在名は解決段の事前存在確認〔list_sessions構造化結果とのname照合〕でNoTargetになり本経路には届かない。run_interactive自体の非zero→OperationFailed mappingは不変）。src内#[cfg(test)]のbackend直接呼出で検証する（低-9。CLI表面の不在名/0件側はattach-non-tty-resolution-precedes-tty-check条件が担保）"
@@ -235,13 +235,6 @@ decided_at = "2026-09-25"
 decided_by = "claude"
 
 [[excluded]]
-item = "add sessionの作成option不在（--layout等）と作成後remap合成運用（zelper add session work && zelper --session work remap three）"
-source = "tmp/tasks/tm-87/design_verb-extension.md §1.3（session作成のoption（--layout等）は実測M5の結果待ち。attach -b側にlayout引数がなければv1は素の作成のみとし、layout適用は作成後のremap合成で担う） + 実測M5: tmp/tasks/tm-89/m5_result.log (0)（zellij attach --helpにlayout系引数なし。-b/-c/--index/-f等のみで作成layout指定不能と確定）"
-reason = "M5で「attach -bにlayout引数なし」が確定しv1は素の作成のみ（不在optionの検証はcli-grammar.tomlのhelp出現条件の管轄）。合成運用はdocs記載事項でzelper実装分岐なし"
-decided_at = "2026-09-25"
-decided_by = "claude"
-
-[[excluded]]
 item = "attach -b作成直後の空session状態（tab1・pane 0件のskelton）とfirst attachでのdefault layout具現化・空sessionへのremap可否"
 source = "実測M5: tmp/tasks/tm-89/m5_result.log 形式A/C（作成直後はlist-panes 0件・tabは `Tab #1` のみ）・m5_result_run2.log §3（first attachで5 pane〔plugin 4 + terminal 1〕が具現化。作成後remap合成は空sessionへのremapになる） + TASK-89 body（docs記載要・実装手順へ空sessionへのremap可否確認を追加）"
 reason = "zellij側の遅延具現化挙動の事実記録でありzelper実装分岐なし。docs（DD-14・運用記載）と実装手順の確認事項で扱う"
@@ -273,7 +266,7 @@ expect_return = "Ok。backend呼出は attach -b NAME --layout two --cwd <絶対
 
 [[condition]]
 id = "attach-detach.add-session-layout-precedence-and-usage"
-source_lines = "tests/fake_backend/attach.rs:374"
+source_lines = "tests/fake_backend/attach.rs:370"
 target_function = "add::resolve_create_opts（優先順位・Usage検査）"
 source = "docs/design/detailed-design.md DD-14（TASK-1: 作成時option・layout既定と設定file・attach対象解決の明確化）+ 実測 tmp/tasks/tm-lifecycle/probe3.sh・probe4.sh・tmp/tasks/tm-1/e2e.log"
 description = "layout優先順位は--layout > config default_layout > 未指定。layout空文字・先頭'-'・不在path、cwd不在・非dirはUsage。検査失敗時はbackend呼出ゼロ"
@@ -282,7 +275,7 @@ expect_return = "優先順位どおりの値。違反はUsage（exit 2）でback
 
 [[condition]]
 id = "attach-detach.config-parse"
-source_lines = "tests/fake_backend/attach.rs:400"
+source_lines = "tests/fake_backend/attach.rs:396"
 target_function = "config::parse"
 source = "docs/design/detailed-design.md DD-14（TASK-1: 作成時option・layout既定と設定file・attach対象解決の明確化）+ 実測 tmp/tasks/tm-lifecycle/probe3.sh・probe4.sh・tmp/tasks/tm-1/e2e.log"
 description = "設定tomlの[session] default_layoutを読む。空fileは既定値。未知key・型不正・構文不正はUsage"
@@ -291,7 +284,7 @@ expect_return = "正常はdefault_layout取得。不正はいずれもUsage"
 
 [[condition]]
 id = "attach-detach.attach-nested-current-session-preflight"
-source_lines = "tests/fake_backend/attach.rs:418"
+source_lines = "tests/fake_backend/attach.rs:414"
 target_function = "attach::nested_attach_guard"
 source = "docs/design/detailed-design.md DD-14（TASK-1: 作成時option・layout既定と設定file・attach対象解決の明確化）+ 実測 tmp/tasks/tm-lifecycle/probe3.sh・probe4.sh・tmp/tasks/tm-1/e2e.log"
 description = "ZELLIJ_SESSION_NAMEと対象sessionが同一の入れ子attachはzellijがpanicするためzellij起動前にPreflightで拒否する。別sessionまたは環境変数なしは通す"
@@ -304,5 +297,23 @@ source_lines = "tests/cli/list_read_send.rs:4783"
 target_function = "main add session例外dispatch（config読込→run_session_with）"
 source = "docs/design/detailed-design.md DD-14（TASK-1: 作成時option・layout既定と設定file・attach対象解決の明確化）+ 実測 tmp/tasks/tm-lifecycle/probe3.sh・probe4.sh・tmp/tasks/tm-1/e2e.log"
 description = "L3: ZELPER_CONFIGのdefault_layoutが--layout無しで options --default-layout として渡り、--layout指定が優先する。設定なしは従来argv。明示指定のconfig不在は失敗、壊れたconfigはexit 2で作成不発"
-given = "fake zellij shimにZELPER_CONFIG・XDG_CONFIG_HOMEを設定してzelper add sessionを実行"
+given = "fake zellij shimにZELPER_CONFIG・XDG_CONFIG_HOMEを設定（ZELLIJ_LAYOUT_DIR未設定保証）してzelper add sessionを実行"
 expect_return = "argvはattach -b NAME options --default-layout L（設定なしは attach -b NAME）。壊れたconfigはexit 2でattach -b不発"
+
+[[condition]]
+id = "attach-detach.add-session-layout-dir-args-unit"
+source_lines = "src/zellij/process.rs:1313"
+target_function = "build_create_session_args（src/zellij/process.rs）"
+source = "docs/design/detailed-design.md DD-14（add session作成時option: ZELLIJ_LAYOUT_DIR非空時はadd tab〔TASK-102〕と同じ方針でoptions --layout-dir <DIR> --default-layout <L>を転送）"
+description = "L1: build_create_session_argsはopts.layout指定ありかつlayout_dir非空のときのみoptions --layout-dir <DIR> --default-layout <L>を組み立てる。layout_dir空文字・未設定時は--layout-dirを付けず、opts.layout未指定時はoptions自体を付けない"
+given = "build_create_session_argsへ (layout=Some(work), Some(/ly)) / (layout=Some(/abs/custom.kdl), Some(/ly)) / (layout=Some(work), Some(\"\")) / (layout=Some(work), None) / (layout=None, Some(/ly)) を入力"
+expect_return = "前2者は [attach, -b, NAME, options, --layout-dir, /ly, --default-layout, <L>]、中2者は --layout-dir なし、最後者は [attach, -b, NAME]"
+
+[[condition]]
+id = "attach-detach.add-session-layout-dir-forwarding"
+source_lines = "tests/cli/list_read_send.rs:4855"
+target_function = "ZellijCliBackend::create_session_detached（ZELLIJ_LAYOUT_DIR転送）"
+source = "docs/design/detailed-design.md DD-14（add session作成時option: ZELLIJ_LAYOUT_DIR非空時はadd tab〔TASK-102〕と同じ方針でoptions --layout-dir <DIR> --default-layout <L>を転送）"
+description = "L3: ZELLIJ_LAYOUT_DIRが非空で設定されている環境でのzelper add sessionは、--layout NAME・config default_layout・--layout PATHのいずれでも options --layout-dir <DIR> --default-layout <L> を発行する。ZELLIJ_LAYOUT_DIR空文字・未設定時は--layout-dirを付与せず、layout未指定時はoptions自体を付与しない"
+given = "fake zellij shimに対するzelper add session実行で (i) ZELLIJ_LAYOUT_DIR=/ly + --layout mylayout (ii) ZELLIJ_LAYOUT_DIR=/ly + config default_layout=cfglay (iii) ZELLIJ_LAYOUT_DIR=\"\" + --layout mylayout (iv) ZELLIJ_LAYOUT_DIR未設定 + --layout mylayout (v) ZELLIJ_LAYOUT_DIR=/ly + layout未指定 (vi) ZELLIJ_LAYOUT_DIR=/ly + --layout <既存.kdl>"
+expect_return = "いずれもexit 0。(i)(ii)(vi)はattach -b NAME options --layout-dir /ly --default-layout <L>、(iii)(iv)はattach -b NAME options --default-layout mylayout、(v)はattach -b NAME"

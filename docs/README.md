@@ -4,6 +4,8 @@
 
 ## 構成
 
+- `plan/` — プロジェクト方針・優先順位
+  - `project.md` — オーナー承認済みプロジェクト方針（目的・優先順位・AI 作業者の厳守ルール）
 - `design/` — 設計
   - `first/260821/` — 初回ハンドオフパッケージ（requirements.md / basic-design.md / development-plan.md / README.md）
   - `requirements-traceability.md` — Phase 2/8。要件分類とP0→DD章マップ、制約と設計指示
