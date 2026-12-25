@@ -17,6 +17,7 @@
 
 ## 参照
 
+- プロジェクト方針・優先順位・AI 作業者の厳守ルール: `docs/plan/project.md`
 - 開発計画・要件・基本設計: `docs/design/first/260821/`（requirements.md / basic-design.md / development-plan.md。優先順位はこの順）
 - ドキュメント構成は `docs/README.md`、テスト構成は `tests/README.md` で管理する（無ければ作成する）
 - README・docsへTASK単位の日付付き作業履歴・進捗記録を追記しない。docs/は現状態のみ記述し、経緯はgit・tm・changelogへ集約する

@@ -11,7 +11,7 @@ zelper remap three                      # 動いているpaneをprocess保持の
 
 ## install
 
-前提: zellij >= 0.44.3（詳細は「互換性」章）
+前提: zellij 0.44.x（>= 0.44.3 実証済み・0.45+ 非対応。詳細は「互換性」章）
 
 ### GitHub Releases から（推奨）
 
@@ -39,7 +39,7 @@ Linux x86_64向け（archiveが1つのみのためplatform判定なしで選択�
 mise use -g github:TomoTom0/zelper
 ```
 
-miseはsupply-chain保護（`minimum_release_age`、default 24h）により公開24h以内のreleaseをlatest解決から隠す。公開直後のversionをinstallする場合は`@0.1.0`のようにversionを固定する。
+miseはsupply-chain保護（`minimum_release_age`、default 24h）により公開24h以内のreleaseをlatest解決から隠す。公開直後のversionをinstallする場合は`@0.3.0`のようにversionを固定する。
 
 ### 開発者向け
 
@@ -71,7 +71,7 @@ License: MIT OR Apache-2.0（`LICENSE-MIT` / `LICENSE-APACHE` 参照）
 ## command
 
 ```text
-zelper list sessions|tabs|panes|layouts [--tab T] [--json]
+zelper list sessions|tabs|panes|layouts [--tab T] [--json] [-c|--compact]
 zelper read [PANE...] [filters] [--full] [--tail N] [--json]
 zelper send (PANE... | filters) ( -- TEXT | --keys KEY... ) [--enter] [--json]
 zelper rename pane PANE NAME
@@ -131,8 +131,7 @@ zelper docs readme | llm usage|skill|snippet
 
 - `attach` は対話clientの起動です。stdin・stdoutの両方がTTYであることを要求し、非TTY（script・agent実行等）ではzellijを起動する前にexit 7で拒否します（非TTYの素attachはzellij側でpanicするため。`--session` 不在名・session 0個のexit 3〔NoTarget〕はこのTTY検査より先に立ちます）。対話終了後に `attach session 'NAME' ended` の1行（`--json` は `data.session`）を報告します。zellijの非zero終了はexit 5になります
 - `detach` は `--session NAME action detach` のwrapです。client不在でも成功（no-op）扱いで `detached clients from session 'NAME'` を報告します。不在session名はexit 3（NoTarget・候補表示付き）で拒否します。複数clientがattachしている場合、zellijの仕様としてdetachは最新のattach clientのみ切断し、先発clientは画面凍結のまま残留します（M3実測: 反復detachでも先発clientは残留するため、全client切断の手段としては機能しません）
-- `add session NAME` はdetached sessionを作成します（`zellij attach -b NAME` 相当）。sessionが1つも存在しない環境でも動作し、同名running sessionが既にあれば作成前にexit 7で拒否、作成後のlist-sessions出現を検証してから `created session 'NAME' (detached)` を報告します。作成直後は空session（tab 1・pane 0件）で、最初のattach時にdefault layoutが具現化します。layoutを適用したい場合は作成後の `remap` 合成（`zelper add session work && zelper --session work remap three`）で行います
-- `add session NAME --layout NAME|PATH --cwd DIR` で作成時のlayoutと初期cwdを指定できます。layout未指定時は設定file（`ZELPER_CONFIG` > `$XDG_CONFIG_HOME/zelper/config.toml` > `~/.config/zelper/config.toml`）の `[session] default_layout = "NAME"` が使われ、それも無ければzellij自身の `default_layout` 設定に従います。
+- `add session NAME [--layout NAME|PATH] [--cwd DIR]` はdetached sessionを作成します（`zellij attach -b NAME` 相当。layout指定時は `zellij attach -b NAME options [--layout-dir DIR] --default-layout L` を実行し、`ZELLIJ_LAYOUT_DIR` が設定されていれば `--layout-dir` に転送します）。sessionが1つも存在しない環境でも動作し、同名running sessionが既にあれば作成前にexit 7で拒否、作成後のlist-sessions出現を検証してから `created session 'NAME' (detached)` を報告します。`--layout NAME|PATH` と `--cwd DIR` で作成時のlayoutと初期cwdを指定でき、layout優先順位は `--layout` > 設定file（`ZELPER_CONFIG` > `$XDG_CONFIG_HOME/zelper/config.toml` > `~/.config/zelper/config.toml`）の `[session] default_layout = "NAME"` > 未指定（zellij自身の `default_layout` 設定に従う）です。layout未指定で作成した直後は空session（tab 1・pane 0件）で最初のattach時にdefault layoutが具現化します。作成後にlayoutを変更したい場合は `remap`（`zelper --session work remap three`）を使います
 - `attach` は `--session` 未指定でも、実行中sessionが1つならそれに入ります（複数なら候補一覧つきerror。EXITEDは数えず、`--session NAME` 明示でresurrection）。自分が居るsessionへのattachはexit 7で拒否します。
 - `remove session` はsessionを完全に削除します（session行もresurrection dataも消す。killのみ/dataのみの区別はzellij 0.44.3に存在しないため単一意味論。各対象は `zellij delete-session NAME -f` 1呼び出し）。対象selectorは `NAME...`（複数可・重複は除去）/ `--all`（EXITED行を含む全行）/ `--dead`（EXITED行のみ）/ `--me`（自session）の4者のうちちょうど1つで、EXITED行も削除対象として受理します（不在名はexit 3・候補はEXITED込み）。**常に** `--yes` か `--dry-run` が必要です（単一対象でも。`--dry-run` は対象毎のstate（running/dead）とtab/pane数のplanを出力）
 - 自sessionの保護: 自session（環境変数 `ZELLIJ_SESSION_NAME`）の削除は `--me` 指定時のみ許可されます。`NAME...` に自sessionが含まれる場合は状態変更前にexit 7で拒否し、`--all` は自sessionを除外してstderrのwarning行で通知します（自sessionのみが存在するならexit 3で `--me` を案内）。`--me` はzellij外ではexit 7です。`--me` 実行はzelper自身が巻き込まれて報告・exit status・検証が実行されない可能性があるためbest-effort契約とし、実行前にstderr warning行を出します
@@ -161,7 +160,7 @@ zelper docs readme | llm usage|skill|snippet
 
 ## 互換性
 
-- 要件: zellij >= 0.44.3（companion plugin駆動のため）。0.44.x系列を超えるversion（0.45.0等）は未実証としてexit 4で拒否します
+- 要件: zellij 0.44.x（>= 0.44.3 実証済み・0.45+ 非対応。companion plugin駆動のため、0.44.x系列を超えるversion〔0.45.0等〕は未実証としてexit 4で拒否します）
 - 検証: zellij 0.44.3 + zellij-tile 0.44.3（実機統合テスト S-v2-1〜6: 9 pane → 3 instanceの全pid保存、dry-runの状態不変、移動不要時のplugin不使用、floating paneのpreflight errorと `--embed-floating` 組入れ、probe不成立時の状態変更前中断を実証。S-v3-1〜5: multi-tab layout全体再現。TASK-81 E2E: cwd注入によるrun一致照合・照合不成立複製paneのclose回収・dry-runのfloating保有緩和を実証）
 - companion plugin: remapで移動が必要なときのみ動作。binary埋込のwasmを `$XDG_CACHE_HOME/zelper/companion/<version>/` に展開し、`$XDG_CACHE_HOME/zellij/permissions.kdl` に権限をseed（不足分のみ追記）して権限dialogを自動化します。installは単一binaryのままで追加assetなし
 - 利用する公開interface: `zellij action`（list-panes/list-tabs --json、override-layout、pipe --plugin、new-pane/new-tab等）、`zellij list-sessions`、`zellij setup`

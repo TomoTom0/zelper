@@ -60,7 +60,7 @@ zelper docs readme | llm usage|skill|snippet
 - `move` は単一pane/tabの移動・交換（全体再配置はremap）: `zelper move pane 3 left`（方向移動・rotate。slot間swap・端ではno-op warning+exit 0）/ `zelper move pane 3 --to-tab 1`（tab間移動・pane ID不変）/ `zelper move pane 3 --swap-with 5`（pane交換・cross-tabのみ）/ `zelper move tab 1 --swap-with 3`（tab交換・position入替）。direction・--to-tab・--swap-withは三者排他かつちょうど1つ。同一tab内のpane交換・両tab最後のpane同士の交換はexit 7（remapかtab交換を案内）。floating paneはexit 7（`remap --embed-floating`でtiled化してから）
 - `watch` のPATTERNは `--` 区切り必須で1件（`zelper watch --command codex -- READY`）。optionは `--` の前に置く。pollingは既定1s間隔・最大30回で、開始前の既出テキストもhitする
 - session lifecycle:
-  - `add session NAME [--layout NAME|PATH] [--cwd DIR]`: detached sessionの非対話作成（session 0件環境でも動作・同名runningはexit 7）。NAMEの空文字・'/'・空白・先頭'-'はusage error exit 2。`--layout` は名前または存在必須のPATH（先頭'-'・空・不在PATHはexit 2・不在layout名はexit 5）。`--cwd` は初期cwd（既存dir必須・exit 2）。layout優先順位は `--layout` > 設定file `[session] default_layout` > 未指定（zellij default_layout）。設定file探索順は `ZELPER_CONFIG`（明示不在exit 2）> `$XDG_CONFIG_HOME/zelper/config.toml` > `~/.config/zelper/config.toml`（不在は設定なし扱い。未知key・型不正・構文不正はexit 2）。
+  - `add session NAME [--layout NAME|PATH] [--cwd DIR]`: detached sessionの非対話作成（session 0件環境でも動作・同名runningはexit 7）。NAMEの空文字・'/'・空白・先頭'-'はusage error exit 2。`--layout` は名前または存在必須のPATH（先頭'-'・空・不在PATHはexit 2・不在layout名はexit 5。`ZELLIJ_LAYOUT_DIR` が非空で設定されていれば `--layout-dir` に転送）。`--cwd` は初期cwd（既存dir必須・exit 2）。layout優先順位は `--layout` > 設定file `[session] default_layout` > 未指定（zellij default_layout）。設定file探索順は `ZELPER_CONFIG`（明示不在exit 2）> `$XDG_CONFIG_HOME/zelper/config.toml` > `~/.config/zelper/config.toml`（不在は設定なし扱い。未知key・型不正・構文不正はexit 2）。
   - `attach`: 実TTY前提（stdin・stdout両方がTTYでないとexit 7。agent実行不可）。自session（`ZELLIJ_SESSION_NAME` == 対象）への入れ子attachはzellij panic防止のため `Preflight` exit 7で事前拒否。対象解決で `--session` 未指定時は実行中sessionのみを数え（EXITEDは除外）、復帰には `--session NAME` の明示が必要。
   - `detach`: client不在でもno-op成功。複数clientがattach中のdetachは最新clientのみ切断される（先発clientは残る）
 - `remove session` はsessionの完全削除（行もresurrection dataも消す。selectorは `NAME...` / `--all` / `--dead` / `--me` の4者排他かつちょうど1つ）。**単一対象でも常に `--yes` か `--dry-run` が必要**（gateがpane/tabと異なり常時）。EXITED行も受理。自sessionの削除は `--me` のみ（NAMEに自session〔ZELLIJ_SESSION_NAME〕を含めるとexit 7・`--all` は自sessionを除外してwarning）。`--me` は報告・exit statusが失われうるbest-effort契約（実行前にstderr warning）。`--all` で自分を巻き込まないよう注意
@@ -91,7 +91,7 @@ zelper docs readme | llm usage|skill|snippet
 - remapのslot割当はgroup（block×tab所属）とrun（command+args+cwd）が一意なpaneのslot対応に限り決定的。同一runの複数pane間・複数shell pane間のslot順は保証しない
 - `terminal_command`（`invoked_with`）に `"` `'` `\` 改行・制御文字を含むpane・shell `-c` 起因と疑われるpaneは引数境界を復元できずslot照合を外しうる（warning付きで実行され、適用後検証で検出）
 - `resize` は反復と幾何検証による近似。正確な行/列数・完全均等は保証しない
-- `list sessions` のJSONはzellijが提供しないためテキストparse（name / created / current / panes_per_tab を返す。EXITED な dead session は表示・session解決から除外される）。空白を含むsession名（zellij直接操作で既存の場合）は先頭wordのみ識別され、状態判定・PANES/`panes_per_tab` 取得・`remove session --all`/`--dead` の対象化に影響する（zelperからの作成・rename新名は空白不含等のみでusage error事前拒否）
+- `list sessions` のJSONはzellijが提供しないためテキストparse（name / created / current / panes_per_tab を返す。EXITED な dead session は表示・session解決から除外される）。空白を含むsession名（zellij直接操作で既存の場合）も完全名で一覧・対象化・操作できる（zelperからの作成・rename新名は空白不含等のみでusage error事前拒否）。残存する復元不能classは改行を含むsession名のみ（zellij直接操作で作成された場合、行分割により偽行・誤解析が生じるため `zellij kill-session` 等で直接除去する）
 - tab IDはclose後に再利用されるため、取得したtab IDは即時使用のみに用いる
 - layout名解決は `ZELLIJ_LAYOUT_DIR` > `~/.config/zellij/layouts`。zellij本体の解決（config.kdlの`layout_dir`）と一致させること
 

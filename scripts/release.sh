@@ -9,7 +9,7 @@ log() { echo "==> $*"; }
 # ---- Phase 0: preflight ----
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a git work tree"
 cd "$REPO_ROOT"
-for cmd in git cargo jq rustup gh tar sha256sum; do
+for cmd in git cargo jq rustup gh tar sha256sum uv; do
   command -v "$cmd" >/dev/null 2>&1 || die "required command not found: $cmd"
 done
 # Note: `gh auth status` succeeding does not guarantee write permission on the
@@ -49,14 +49,21 @@ if [ -z "$LOCAL_TAG_SHA" ] && [ -n "$REMOTE_TAG_SHA" ]; then
   log "fetched existing remote tag ${TAG}"
 fi
 
-# ---- Phase 3: tests (plugin wasm target is required by build.rs) ----
+# ---- Phase 3: tests & condition verification (plugin wasm target is required by build.rs) ----
 rustup target add wasm32-wasip1 x86_64-unknown-linux-musl
 log "running cargo test"
 cargo test
-# cargo test must not modify tracked files; a dirty tree here usually means
-# Cargo.lock is out of sync with the bumped Cargo.toml version.
+log "verifying test design conditions"
+if command -v mise >/dev/null 2>&1; then
+  mise run verify-conditions
+else
+  uv run --no-project scripts/design/verify-conditions.py --strict-source --complete
+fi
+# cargo test / verify-conditions must not modify tracked files; a dirty tree here
+# usually means Cargo.lock is out of sync with the bumped Cargo.toml version or
+# tests/design/*.toml source_lines drifted.
 [ -z "$(git status --porcelain)" ] \
-  || die "working tree became dirty after cargo test (Cargo.lock out of sync with Cargo.toml? commit the lock update and re-run; non-ignored CARGO_TARGET_DIR output can also trigger this)"
+  || die "working tree became dirty after cargo test / verify-conditions (Cargo.lock or tests/design/*.toml out of sync? commit the update and re-run; non-ignored CARGO_TARGET_DIR output can also trigger this)"
 
 # ---- Phase 4: release build (musl static) ----
 log "building x86_64-unknown-linux-musl (release)"
